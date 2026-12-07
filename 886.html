@@ -1430,10 +1430,7 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <select id="migration-month-select" onchange="selectMigrationMonth(this.value)"
-        class="bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white font-mono font-medium focus:outline-none"></select>
-                            <button type="button" onclick="toggleRenameMigrationMonthBar()" class="px-2.5 py-1.5 rounded border border-amber-500/40 hover:border-amber-400 text-amber-300 font-medium transition">
-                                改分類名稱
-                            </button>
+                                class="bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white font-mono font-medium focus:outline-none"></select>
                             <button onclick="addNextMigrationMonth()" class="px-2.5 py-1.5 rounded border border-zinc-700 hover:border-zinc-500 text-zinc-200 font-medium transition">
                                 + 新增下月
                             </button>
@@ -1444,14 +1441,7 @@
                                 + 新增移民人員
                             </button>
                         </div>
-                        
-                        <div id="mig-month-rename-bar" class="hidden flex items-center gap-2 bg-zinc-900/80 border border-zinc-800 rounded-lg px-3 py-2 text-xs">
-                            <span class="text-zinc-400 shrink-0">修改目前移民分類名稱：</span>
-                            <input type="text" id="mig-month-rename-input" placeholder="例如：2026-12 月份移民"
-                                class="flex-1 max-w-xs bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded px-2.5 py-1 text-white focus:outline-none">
-                            <button type="button" onclick="confirmRenameMigrationMonth()" class="px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-medium">儲存名稱</button>
-                            <button type="button" onclick="cancelRenameMigrationMonth()" class="px-2.5 py-1 rounded border border-zinc-700 text-zinc-300">取消</button>
-                        </div>
+                    </div>
 
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
                         <div class="bg-zinc-900/80 border border-zinc-800 rounded-lg p-2.5">
@@ -1484,10 +1474,10 @@
 
                     <div class="bg-zinc-900/60 border border-zinc-800 rounded-xl p-3 space-y-2.5 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-semibold text-zinc-200">各聯盟普邀名額分配 (DRK · RGN · UCC · HAN · IBB · NWH，合計上限 35)</span>
-                           <span id="mig-alliance-bar-text" class="font-mono text-[11px] text-zinc-400">已分配配額 0 / 35</span>
-                         </div>
-                         <div id="mig-alliances-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+                            <span class="font-semibold text-zinc-200">各聯盟普邀名額分配 (DRK · RGN · UCC · HAN · IBB，合計上限 35)</span>
+                            <span id="mig-alliance-bar-text" class="font-mono text-[11px] text-zinc-400">已分配配額 0 / 35</span>
+                        </div>
+                        <div id="mig-alliances-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
                     </div>
 
                     <div class="space-y-2">
@@ -1501,7 +1491,6 @@
                                     <option value="UCC">UCC</option>
                                     <option value="HAN">HAN</option>
                                     <option value="IBB">IBB</option>
-                                    <option value="NWH">NWH</option>
                                     <option value="自由">自由</option>
                                 </select>
                                 <select id="mig-filter-invite" onchange="renderMigrationModule()" class="bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-zinc-300 focus:outline-none">
@@ -10241,59 +10230,7 @@ you can refill the form if you made mistake or need to update`
         // =========================================================================
         // 10. TAB: 移民
         // =========================================================================
-        const MIGRATION_ALLIANCES = ['DRK', 'RGN', 'UCC', 'HAN', 'IBB', 'NWH'];
-
-        function parseMigrationMonthSortKey(m) {
-            const str = `${m.label || ''} ${m.id || ''}`;
-            const match = str.match(/(20\d{2})[-_/年](\d{1,2})/);
-            if (match) {
-                return parseInt(match[1], 10) * 100 + parseInt(match[2], 10);
-            }
-            return 999999;
-        }
-
-        function sortMigrationMonthsChronologically() {
-            if (!state.migration || !Array.isArray(state.migration.months)) return;
-            state.migration.months.sort((a, b) => {
-                const ka = parseMigrationMonthSortKey(a);
-                const kb = parseMigrationMonthSortKey(b);
-                if (ka !== kb) return ka - kb;
-                return String(a.label || '').localeCompare(String(b.label || ''), 'zh-Hant');
-            });
-        }
-
-        window.toggleRenameMigrationMonthBar = function() {
-            const m = getActiveMigrationMonth();
-            const bar = document.getElementById('mig-month-rename-bar');
-            const inp = document.getElementById('mig-month-rename-input');
-            if (!bar || !inp) return;
-            inp.value = m.label || '';
-            bar.classList.remove('hidden');
-            inp.focus();
-        };
-
-        window.cancelRenameMigrationMonth = function() {
-            const bar = document.getElementById('mig-month-rename-bar');
-            if (bar) bar.classList.add('hidden');
-        };
-
-        window.confirmRenameMigrationMonth = function() {
-            const m = getActiveMigrationMonth();
-            const inp = document.getElementById('mig-month-rename-input');
-            const newName = (inp?.value || '').trim();
-            if (!newName) {
-                showToast('分類名稱不能為空');
-                return;
-            }
-            const oldName = m.label;
-            m.label = newName;
-            sortMigrationMonthsChronologically();
-            recordChangeLog('移民', `修改移民分類名稱：「${oldName}」→「${newName}」`);
-            persistState();
-            cancelRenameMigrationMonth();
-            renderMigrationModule();
-            showToast('已更新移民分類名稱');
-        };
+        const MIGRATION_ALLIANCES = ['DRK', 'RGN', 'UCC', 'HAN', 'IBB'];
 
         function getActiveMigrationMonth() {
             if (!state.migration || !Array.isArray(state.migration.months) || !state.migration.months.length) {
@@ -10408,7 +10345,6 @@ you can refill the form if you made mistake or need to update`
         };
 
         function renderMigrationModule() {
-            sortMigrationMonthsChronologically();
             const m = getActiveMigrationMonth();
             const sel = document.getElementById('migration-month-select');
             if (sel) {
@@ -10425,7 +10361,7 @@ you can refill the form if you made mistake or need to update`
             const rejectedCount = m.roster.filter(r => r.status === '拒絕').length;
 
             let plannedInviteTotal = 0;
-            const perAllianceActual = { DRK: 0, RGN: 0, UCC: 0, HAN: 0, IBB: 0, NWH: 0 };
+            const perAllianceActual = { DRK: 0, RGN: 0, UCC: 0, HAN: 0, IBB: 0 };
             MIGRATION_ALLIANCES.forEach(al => {
                 plannedInviteTotal += parseInt(m.allocations?.[al]?.count || 0, 10) || 0;
             });
@@ -10477,8 +10413,7 @@ you can refill the form if you made mistake or need to update`
                     RGN: 'bg-sky-950/60 border-sky-800/60 text-sky-300',
                     UCC: 'bg-emerald-950/60 border-emerald-800/60 text-emerald-300',
                     HAN: 'bg-amber-950/60 border-amber-800/60 text-amber-300',
-                    IBB: 'bg-rose-950/60 border-rose-800/60 text-rose-300',
-                    NWH: 'bg-teal-950/60 border-teal-800/60 text-teal-300'
+                    IBB: 'bg-rose-950/60 border-rose-800/60 text-rose-300'
                 };
                 alliancesGrid.innerHTML = MIGRATION_ALLIANCES.map(al => {
                     const quota = parseInt(m.allocations?.[al]?.count || 0, 10) || 0;
@@ -10520,7 +10455,7 @@ you can refill the form if you made mistake or need to update`
                 if (!filteredRows.length) {
                     tbody.innerHTML = `<tr><td colspan="11" class="py-5 text-center text-zinc-600">尚無符合條件的移民名單，點擊右上角「+ 新增移民人員」開始建立。</td></tr>`;
                 } else {
-                    const allianceOptsList = ['未記錄', 'DRK', 'RGN', 'UCC', 'HAN', 'IBB', 'NWH', '自由'];
+                    const allianceOptsList = ['未記錄', 'DRK', 'RGN', 'UCC', 'HAN', 'IBB', '自由'];
                     const inviteOptsList = ['普邀', '特邀', '自由'];
                     const statusOptsList = ['待確認', '接受', '拒絕'];
 
