@@ -8544,7 +8544,7 @@ you can refill the form if you made mistake or need to update`
             tbody.innerHTML = '';
 
             list.forEach((m, index) => {
-                if (!m.id) m.id = 'mem_auto_' + index;
+                if (!m.id) m.id = 'mem_slot_' + m.slot + '_' + index + '_' + Math.random().toString(36).slice(2, 6);
                 const rowBg = getMemberTagRowBg(m.tag, '');
                 const nameColor = getMemberTagNameCls(m.tag, 'text-zinc-100 font-medium');
                 const tagSelectCls = getMemberTagSelectCls(m.tag);
