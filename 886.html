@@ -4820,6 +4820,15 @@ you can refill the form if you made mistake or need to update`
         let cloudSaveTimer = null;
 
         function ensureBuiltInNotesAndAnnouncements(st) {
+            if (st.alliance && Array.isArray(st.alliance.roster)) {
+                const usedIds = new Set();
+                st.alliance.roster.forEach((m, idx) => {
+                    if (!m.id || usedIds.has(m.id)) {
+                        m.id = 'mem_fixed_' + (m.slot || idx + 1) + '_' + idx + '_' + Math.random().toString(36).slice(2, 6);
+                    }
+                    usedIds.add(m.id);
+                });
+            }
             if (!Array.isArray(st.changeLogs)) st.changeLogs = [];
             if (!Array.isArray(st.viewMembers)) st.viewMembers = [];
             if (!Array.isArray(st.memberLogs)) st.memberLogs = [];
