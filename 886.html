@@ -1048,7 +1048,6 @@
                                     <option value="none">無標記</option>
                                 </select>
                                 <select id="roster-sort" onchange="renderAllianceRoster()" class="bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-zinc-300 focus:outline-none">
-                                    <option value="rank_power" selected>階級(R5/R4) → 實力(M)</option>
                                     <option value="slot">依編號排序</option>
                                     <option value="power">依實力(M) 高→低</option>
                                     <option value="combat">依戰力 高→低</option>
@@ -1255,7 +1254,6 @@
                                     class="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none">
                                 <select id="troop-checklist-sort" onchange="renderTroopChecklist()"
                                     class="bg-zinc-900 border border-zinc-800 focus:border-blue-500 rounded-lg px-2 py-1.5 text-xs text-zinc-300 focus:outline-none shrink-0">
-                                    <option value="rank_power" selected>階級 → 實力(M)</option>
                                     <option value="slot">依編號</option>
                                     <option value="power">依實力(M)</option>
                                     <option value="combat">依戰力</option>
@@ -1336,7 +1334,7 @@
                                         <span class="text-sky-300 font-semibold">主攻：</span>
                                         <select id="rally-global-attack-alliance" onchange="updateRallyGlobalAlliance('attackAlliance', this.value)"
                                             class="bg-zinc-950 border border-zinc-700 rounded px-1.5 py-0.5 font-mono text-amber-300 font-semibold focus:outline-none">
-                                            <option value="RGN" selected>RGN</option>
+                                            <option value="RGN">RGN</option>
                                             <option value="DRK">DRK</option>
                                             <option value="HAN">HAN</option>
                                         </select>
@@ -1850,7 +1848,6 @@
                                 class="bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white font-medium focus:outline-none"></select>
                             <select id="tracker-display-sort" onchange="renderActivityTrackerDisplay()"
                                 class="bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-zinc-200 focus:outline-none">
-                                <option value="rank_power" selected>階級(R5/R4) → 實力(M)</option>
                                 <option value="slot">依編號排序</option>
                                 <option value="power">依實力(M) 高→低</option>
                                 <option value="combat">依戰力 高→低</option>
@@ -1910,8 +1907,7 @@
                                 class="bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white font-medium focus:outline-none"></select>
                             <select id="ranking-sort-by" onchange="renderActivityRankingPage()"
                                 class="bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-zinc-200 focus:outline-none">
-                                <option value="rank_power" selected>階級(R5/R4) → 實力(M)（預設）</option>
-                                <option value="slot">依編號排序</option>
+                                <option value="slot" selected>依編號排序（預設）</option>
                                 <option value="svs_rank_asc">SvS 名次：第1名→後</option>
                                 <option value="svs_desc">SvS 分數：高到低</option>
                                 <option value="svs_asc">SvS 分數：低到高</option>
@@ -2183,7 +2179,6 @@
                                     <option value="power">依實力(M)排陣</option>
                                 </select>
                                 <select id="foundry-list-sort" onchange="changeLegionListSort('foundry', this.value)" class="bg-zinc-900 border border-zinc-800 rounded px-2.5 py-1.5 text-xs text-amber-200 focus:outline-none">
-                                    <option value="rank_power" selected>名單排序：階級 → 實力(M)</option>
                                     <option value="slot">名單排序：依編號</option>
                                     <option value="power">名單排序：依實力(M)</option>
                                     <option value="combat">名單排序：依戰力</option>
@@ -2768,7 +2763,6 @@
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <select id="readonly-source-select" onchange="renderLegionReadonlyBoard()" class="bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white font-medium focus:outline-none"></select>
                             <select id="readonly-sort-select" onchange="renderLegionReadonlyBoard()" class="bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-amber-200 font-medium focus:outline-none">
-                                <option value="rank_power" selected>順序：階級 → 實力(M)</option>
                                 <option value="slot">順序：依編號</option>
                                 <option value="power">順序：依實力(M)</option>
                                 <option value="combat">順序：依戰力</option>
@@ -3144,98 +3138,6 @@
             { slot: 89, rank: 'R2', name: '九幽', power: 402.5, combat: 6200, inf: 'T11/FC8', lan: 'FC8', mrk: 'T11/FC8', tag: '', note: '' },
             { slot: 90, rank: 'R2', name: 'toyyib', power: 377.2, combat: 7262, inf: 'T11/FC8', lan: 'FC7', mrk: 'FC9', tag: '', note: '' }
         ];
-
-        const RANK_ORDER_MAP = {
-            R5: 5,
-            R4: 4,
-            R3: 3,
-            R2: 2,
-            R1: 1
-        };
-
-        function getRankWeight(rank) {
-            const key = String(rank || '').trim().toUpperCase();
-            return RANK_ORDER_MAP[key] ?? 0;
-        }
-
-        function compareByRankThenPower(a, b) {
-            const rankDiff = getRankWeight(b?.rank) - getRankWeight(a?.rank);
-            if (rankDiff !== 0) return rankDiff;
-
-            const powerA = Number(a?.power);
-            const powerB = Number(b?.power);
-            const validA = Number.isFinite(powerA);
-            const validB = Number.isFinite(powerB);
-            if (validA && validB && powerB !== powerA) return powerB - powerA;
-            if (validA !== validB) return validB ? 1 : -1;
-
-            const combatDiff = (Number(b?.combat) || 0) - (Number(a?.combat) || 0);
-            if (combatDiff !== 0) return combatDiff;
-
-            return (Number(a?.slot) || 9999) - (Number(b?.slot) || 9999);
-        }
-
-        function getSortedRgnRoster(roster = state?.alliance?.roster || [], mode = 'rank_power', includeEmpty = false) {
-            const raw = Array.isArray(roster) ? roster : [];
-            const validList = raw.filter(m => m && typeof m.name === 'string' && m.name.trim() !== '');
-            const emptyList = includeEmpty ? raw.filter(m => !m || typeof m.name !== 'string' || m.name.trim() === '') : [];
-
-            let sorted = [...validList];
-            if (mode === 'power') {
-                sorted.sort((a, b) => (Number(b.power) || 0) - (Number(a.power) || 0));
-            } else if (mode === 'combat') {
-                sorted.sort((a, b) => (Number(b.combat) || 0) - (Number(a.combat) || 0));
-            } else if (mode === 'slot') {
-                sorted.sort((a, b) => (Number(a.slot) || 9999) - (Number(b.slot) || 9999));
-            } else {
-                sorted.sort(compareByRankThenPower);
-            }
-            return includeEmpty ? [...sorted, ...emptyList] : sorted;
-        }
-
-        function syncRosterWith2647Rgn(targetState = state, forceOverwrite = false) {
-            if (!targetState) return;
-            if (!targetState.alliance) targetState.alliance = {};
-            const currentRoster = Array.isArray(targetState.alliance.roster) ? targetState.alliance.roster : [];
-            const existingBySlot = new Map(currentRoster.map(item => [Number(item.slot), item]));
-
-            const synced = [];
-            for (let i = 1; i <= 100; i++) {
-                const base = INITIAL_90_MEMBERS.find(m => Number(m.slot) === i);
-                const prev = existingBySlot.get(i);
-
-                if (base) {
-                    synced.push({
-                        id: prev?.id || ('mem_' + i),
-                        slot: i,
-                        rank: forceOverwrite ? base.rank : (prev?.rank || base.rank),
-                        name: forceOverwrite ? base.name : (prev?.name || base.name),
-                        power: forceOverwrite ? base.power : (prev?.power ?? base.power),
-                        combat: forceOverwrite ? base.combat : (prev?.combat ?? base.combat),
-                        inf: forceOverwrite ? base.inf : (prev?.inf || base.inf),
-                        lan: forceOverwrite ? base.lan : (prev?.lan || base.lan),
-                        mrk: forceOverwrite ? base.mrk : (prev?.mrk || base.mrk),
-                        tag: prev?.tag ?? base.tag ?? '',
-                        note: prev?.note ?? base.note ?? ''
-                    });
-                } else {
-                    synced.push({
-                        id: prev?.id || ('mem_' + i),
-                        slot: i,
-                        rank: forceOverwrite ? 'R1' : (prev?.rank || 'R1'),
-                        name: forceOverwrite ? '' : (prev?.name || ''),
-                        power: forceOverwrite ? null : (prev?.power ?? null),
-                        combat: forceOverwrite ? null : (prev?.combat ?? null),
-                        inf: forceOverwrite ? '' : (prev?.inf || ''),
-                        lan: forceOverwrite ? '' : (prev?.lan || ''),
-                        mrk: forceOverwrite ? '' : (prev?.mrk || ''),
-                        tag: forceOverwrite ? '' : (prev?.tag || ''),
-                        note: forceOverwrite ? '' : (prev?.note || '')
-                    });
-                }
-            }
-            targetState.alliance.roster = synced;
-        }
 
         function createDefaultMigrationMonth(id, label) {
             return {
@@ -4838,7 +4740,7 @@ you can refill the form if you made mistake or need to update`
                 legion: {
                     foundry: {
                         metric: 'combat',
-                        listSort: 'rank_power',
+                        listSort: 'slot',
                         activeDate: '',
                         sessions: {},
                         absentLastTime: {},
@@ -4846,7 +4748,7 @@ you can refill the form if you made mistake or need to update`
                     },
                     canyon: {
                         metric: 'combat',
-                        listSort: 'rank_power',
+                        listSort: 'slot',
                         activeDate: '',
                         sessions: {},
                         absentLastTime: {},
@@ -4854,14 +4756,14 @@ you can refill the form if you made mistake or need to update`
                     },
                     frost: {
                         metric: 'combat',
-                        listSort: 'rank_power',
+                        listSort: 'slot',
                         activeDate: '',
                         sessions: {},
                         assignments: {}
                     },
                     snow: {
                         metric: 'combat',
-                        listSort: 'rank_power',
+                        listSort: 'slot',
                         activeDate: '',
                         sessions: {},
                         absentLastTime: {},
@@ -4918,7 +4820,6 @@ you can refill the form if you made mistake or need to update`
         let cloudSaveTimer = null;
 
         function ensureBuiltInNotesAndAnnouncements(st) {
-            syncRosterWith2647Rgn(st, false);
             if (!Array.isArray(st.changeLogs)) st.changeLogs = [];
             if (!Array.isArray(st.viewMembers)) st.viewMembers = [];
             if (!Array.isArray(st.memberLogs)) st.memberLogs = [];
@@ -8606,9 +8507,16 @@ you can refill the form if you made mistake or need to update`
             updateRosterTotalsBadge();
             const search = (document.getElementById('roster-search')?.value || '').toLowerCase();
             const tagFilter = document.getElementById('roster-tag-filter')?.value || 'all';
+            const sortBy = document.getElementById('roster-sort')?.value || 'slot';
 
-            const sortMode = document.getElementById('roster-sort')?.value || 'rank_power';
-            let list = getSortedRgnRoster(state.alliance.roster, sortMode, true);
+            let list = [...state.alliance.roster];
+            if (sortBy === 'power') {
+                list.sort((a, b) => (b.power || -1) - (a.power || -1));
+            } else if (sortBy === 'combat') {
+                list.sort((a, b) => (b.combat || -1) - (a.combat || -1));
+            } else {
+                list.sort((a, b) => (Number(a.slot) || 999) - (Number(b.slot) || 999));
+            }
 
             if (tagFilter !== 'all') {
                 list = list.filter(m => {
@@ -9036,11 +8944,15 @@ you can refill the form if you made mistake or need to update`
             if (!box) return;
             box.innerHTML = '';
 
-            const sortBy = document.getElementById('troop-checklist-sort')?.value || 'rank_power';
-            const members = getSortedRgnRoster(state.alliance?.roster, sortBy, false);
+            const sortBy = document.getElementById('troop-checklist-sort')?.value || 'slot';
 
-            const filtered = members
-                .filter(m => !search || m.name.toLowerCase().includes(search) || String(m.slot) === search);
+            const filtered = namedMembers
+                .filter(m => !search || m.name.toLowerCase().includes(search) || String(m.slot) === search)
+                .sort((a, b) => {
+                    if (sortBy === 'power') return (b.power ?? -1) - (a.power ?? -1);
+                    if (sortBy === 'combat') return (b.combat ?? -1) - (a.combat ?? -1);
+                    return (Number(a.slot) || 999) - (Number(b.slot) || 999);
+                });
 
             filtered.forEach(m => {
                 const isChecked = troopSelectedMemberIds.has(m.id);
@@ -9134,9 +9046,7 @@ you can refill the form if you made mistake or need to update`
             const excludeCb = document.getElementById('troop-exclude-rally-leaders');
             const excludeLeaders = excludeCb ? excludeCb.checked : !!getPersonalTroopLookupObj().excludeRallyLeaders;
             const leaderNamesLower = excludeLeaders ? getRallyLeaderNamesLowerSet() : null;
-            const sortBy = document.getElementById('troop-checklist-sort')?.value || 'rank_power';
-
-            const filtered = namedMembers
+            return namedMembers
                 .filter(m => troopSelectedMemberIds.has(m.id))
                 .filter(m => {
                     if (excludeLeaders && m.name && leaderNamesLower.has(m.name.trim().toLowerCase())) {
@@ -9147,9 +9057,8 @@ you can refill the form if you made mistake or need to update`
                 .filter(m => {
                     if (!activeTypes.length) return true;
                     return activeTypes.some(tk => isMemberMatchingTargetType(m, tk));
-                });
-
-            return getSortedRgnRoster(filtered, sortBy, false);
+                })
+                .sort((a, b) => (Number(a.slot) || 999) - (Number(b.slot) || 999));
         }
 
         function renderTroopLookupResults() {
@@ -10901,8 +10810,14 @@ you can refill the form if you made mistake or need to update`
         };
 
         function getSortedFilteredTrackerMembers(activeCycle, sortBy, tagFilter) {
-            const mode = sortBy || 'rank_power';
-            let list = getSortedRgnRoster(state.alliance?.roster, mode, false);
+            let list = state.alliance.roster.filter(m => m.name && m.name.trim() !== '');
+            if (sortBy === 'power') {
+                list.sort((a, b) => (b.power || -1) - (a.power || -1));
+            } else if (sortBy === 'combat') {
+                list.sort((a, b) => (b.combat || -1) - (a.combat || -1));
+            } else {
+                list.sort((a, b) => (Number(a.slot) || 999) - (Number(b.slot) || 999));
+            }
 
             if (tagFilter !== 'all') {
                 list = list.filter(m => {
@@ -10936,7 +10851,7 @@ you can refill the form if you made mistake or need to update`
         window.toggleAllTrackerVisible = function(selectAll) {
             const activeCycle = state.alliance.trackerCycles.find(c => c.id === state.alliance.activeCycleId) || state.alliance.trackerCycles[0];
             if (!activeCycle) return;
-            const sortBy = document.getElementById('tracker-sort-by')?.value || 'rank_power';
+            const sortBy = document.getElementById('tracker-sort-by')?.value || 'slot';
             const tagFilter = document.getElementById('tracker-tag-filter')?.value || 'all';
             const visibleMembers = getSortedFilteredTrackerMembers(activeCycle, sortBy, tagFilter);
 
@@ -11018,11 +10933,9 @@ you can refill the form if you made mistake or need to update`
                 if (inp) inp.value = activeCycle[metaKey] || '';
             });
 
-            const sortBy = document.getElementById('tracker-sort-by')?.value || 'rank_power';
+            const sortBy = document.getElementById('tracker-sort-by')?.value || 'slot';
             const tagFilter = document.getElementById('tracker-tag-filter')?.value || 'all';
-            const allNamed = ['rank_power', 'slot', 'power', 'combat'].includes(sortBy)
-                ? getSortedRgnRoster(state.alliance?.roster, sortBy, false)
-                : (state.alliance?.roster || []).filter(m => m.name && m.name.trim() !== '');
+            const allNamed = state.alliance.roster.filter(m => m.name && m.name.trim() !== '');
 
             const tagCounts = {};
             allNamed.forEach(m => {
@@ -11208,7 +11121,7 @@ you can refill the form if you made mistake or need to update`
             setDispHeader('disp-th-snowfield', '雪域', activeCycle.snowfieldDate || '');
             setDispHeader('disp-th-frostdragon', '霜龍', activeCycle.frostdragonDate || '');
 
-            const sortBy = document.getElementById('tracker-display-sort')?.value || 'rank_power';
+            const sortBy = document.getElementById('tracker-display-sort')?.value || 'slot';
             const tagFilter = document.getElementById('tracker-display-tag-filter')?.value || 'all';
             const visibleMembers = getSortedFilteredTrackerMembers(activeCycle, sortBy, tagFilter);
 
@@ -11416,7 +11329,7 @@ you can refill the form if you made mistake or need to update`
                 const m = String(raw).replace(/,/g, '').match(/(\d+)/);
                 return m ? parseInt(m[1], 10) : null;
             };
-            const sortBy = document.getElementById('ranking-sort-by')?.value || 'rank_power';
+            const sortBy = document.getElementById('ranking-sort-by')?.value || 'slot';
             const rows = allNamed.map(m => {
                 const rec = activeCycle.records[m.slot] || {};
                 const svsNum = parseNumericScore(rec.svsScore);
@@ -11471,9 +11384,6 @@ you can refill the form if you made mistake or need to update`
                     if (a.mpNum === null) return 1;
                     if (b.mpNum === null) return -1;
                     return a.mpNum - b.mpNum;
-                }
-                if (sortBy === 'rank_power') {
-                    return compareByRankThenPower(a.member, b.member);
                 }
                 return (Number(a.member.slot) || 999) - (Number(b.member.slot) || 999);
             });
@@ -13680,7 +13590,7 @@ you can refill the form if you made mistake or need to update`
             const picker = document.getElementById('clash-roster-picker');
             const willingSet = new Set(clashCfg.willingSlots || []);
             if (picker) {
-                const named = getSortedRgnRoster(state.alliance?.roster, 'rank_power', false);
+                const named = state.alliance.roster.filter(m => m.name && m.name.trim() !== '');
                 picker.innerHTML = named.map(m =>
                     `<option value="${m.slot}">${m.slot}. ${esc(m.name)} (${m.power !== null ? m.power + 'M' : '-'} · ${m.combat || '-'})</option>`
                 ).join('');
@@ -14176,13 +14086,15 @@ you can refill the form if you made mistake or need to update`
             ensureSvsWillingState();
             const search = (document.getElementById('svs-willing-search')?.value || '').toLowerCase();
             const filterVal = document.getElementById('svs-willing-filter')?.value || 'all';
-            return getSortedRgnRoster(state.alliance?.roster, 'rank_power', false)
+            return (state.alliance?.roster || [])
+                .filter(m => m.name && m.name.trim() !== '')
                 .filter(m => {
                     const cur = state.svs.willingMap[m.id] || '未記錄';
                     if (filterVal !== 'all' && cur !== filterVal) return false;
                     if (search && !m.name.toLowerCase().includes(search) && String(m.slot) !== search) return false;
                     return true;
-                });
+                })
+                .sort((a, b) => (Number(a.slot) || 999) - (Number(b.slot) || 999));
         }
 
         window.toggleSingleSvsWillingCheck = function(memberId, checked) {
