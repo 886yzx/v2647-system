@@ -1428,14 +1428,27 @@
             <div id="tab-svs-rally" class="main-tab-panel hidden space-y-4">
                 <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-                        <h2 class="text-sm font-semibold text-white">集結倒數計時與車隊同步</h2>
-                        <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1 text-xs">
-                            <button type="button" id="svs-tab-mode-all" onclick="updateRallyCountdownMode('all')"
-                                class="px-3 py-1 rounded-md font-semibold transition bg-blue-600 text-white">全部</button>
-                            <button type="button" id="svs-tab-mode-counter" onclick="updateRallyCountdownMode('counter')"
-                                class="px-3 py-1 rounded-md font-semibold transition text-zinc-400 hover:text-white">反集結</button>
+                        <h2 id="svs-rally-page-title" class="text-sm font-semibold text-white">集結倒數計時與車隊同步</h2>
+                        <div class="flex items-center gap-2 text-xs">
+                            <button type="button" data-pet-toggle-btn="true" onclick="toggleRallyPetBuffVisibility()"
+                                class="px-2.5 py-1 rounded-md text-xs font-semibold transition bg-amber-600 text-white">
+                                顯示寵物：開
+                            </button>
+                            <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1">
+                                <button type="button" id="svs-tab-mode-all" onclick="updateRallyCountdownMode('all')"
+                                    class="px-3 py-1 rounded-md font-semibold transition bg-blue-600 text-white">全部</button>
+                                <button type="button" id="svs-tab-mode-counter" onclick="updateRallyCountdownMode('counter')"
+                                    class="px-3 py-1 rounded-md font-semibold transition text-zinc-400 hover:text-white">反集結</button>
+                            </div>
+                            <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1 font-mono">
+                                <button type="button" id="svs-lang-btn-cn" onclick="setSvsRallyLang('cn')"
+                                    class="px-2.5 py-1 rounded-md font-semibold transition bg-emerald-600 text-white">CN</button>
+                                <button type="button" id="svs-lang-btn-en" onclick="setSvsRallyLang('en')"
+                                    class="px-2.5 py-1 rounded-md font-semibold transition text-zinc-400 hover:text-white">EN</button>
+                            </div>
                         </div>
                     </div>
+                    <div id="svs-pet-buff-box" class="bg-zinc-900/75 border border-zinc-800 rounded-xl p-3 space-y-2"></div>
                     <div id="svs-standalone-rally-body" class="space-y-3"></div>
                 </div>
             </div>
@@ -9367,7 +9380,8 @@ you can refill the form if you made mistake or need to update`
             if (!Array.isArray(g.counterAlliances)) {
                 g.counterAlliances = g.counterAlliance ? [g.counterAlliance] : ['DRK'];
             }
-            if (!g.countdownMode || g.countdownMode === 'attack') g.countdownMode = 'all';
+            if (g.countdownMode === undefined) g.countdownMode = 'all';
+            if (g.showPetBuff === undefined) g.showPetBuff = true;
             if (g.masterMin === undefined) g.masterMin = 1;
             if (g.masterSec === undefined) g.masterSec = 0;
             if (!Array.isArray(g.enemyLeaders)) {
@@ -9547,10 +9561,11 @@ you can refill the form if you made mistake or need to update`
             renderRallySyncCountdownUI();
         };
 
-        window.updateRallyMasterDuration = function() {
+        window.updateRallyMasterDuration = function(el = null) {
             ensureRallyEditorState();
-            const mInp = document.getElementById('rally-master-min');
-            const sInp = document.getElementById('rally-master-sec');
+            const scope = el ? el.closest('.flex') : document;
+            const mInp = scope ? scope.querySelector('#rally-master-min') : document.getElementById('rally-master-min');
+            const sInp = scope ? scope.querySelector('#rally-master-sec') : document.getElementById('rally-master-sec');
             const m = Math.max(0, Math.min(99, parseInt(mInp?.value, 10) || 0));
             const s = Math.max(0, Math.min(59, parseInt(sInp?.value, 10) || 0));
             state.alliance.rallyGlobal.masterMin = m;
@@ -9558,6 +9573,25 @@ you can refill the form if you made mistake or need to update`
             persistState();
             if (!rallyTimerState.all.running) {
                 resetRallyMasterTimer();
+            } else {
+                renderRallySyncCountdownUI();
+            }
+        };
+        
+        window.updateCounterGroupDuration = function(grpKey, el = null) {
+            ensureRallyEditorState();
+            const cardScope = el ? el.closest('.rounded-xl') : document;
+            const mInp = cardScope ? cardScope.querySelector(`#cg-min-${grpKey}`) : document.getElementById(`cg-min-${grpKey}`);
+            const sInp = cardScope ? cardScope.querySelector(`#cg-sec-${grpKey}`) : document.getElementById(`cg-sec-${grpKey}`);
+            if (mInp && mInp.value === '' && sInp && sInp.value === '') return;
+            const m = Math.max(0, Math.min(99, parseInt(mInp?.value, 10) || 0));
+            const s = Math.max(0, Math.min(59, parseInt(sInp?.value, 10) || 0));
+            state.alliance.rallyGlobal.counterTimers[grpKey] = { min: m, sec: s };
+            persistState();
+            if (!rallyTimerState.counter[grpKey]?.running) {
+                resetCounterGroupTimer(grpKey);
+            } else {
+                renderRallySyncCountdownUI();
             }
         };
 
@@ -9582,20 +9616,6 @@ you can refill the form if you made mistake or need to update`
             ensureRallyEditorState();
             rallyTimerState.all = createFreshSyncBucket(getRallyMasterTotalMs());
             renderRallySyncCountdownUI();
-        };
-
-        window.updateCounterGroupDuration = function(grpKey) {
-            ensureRallyEditorState();
-            const mInp = document.getElementById(`cg-min-${grpKey}`);
-            const sInp = document.getElementById(`cg-sec-${grpKey}`);
-            if (mInp && mInp.value === '' && sInp && sInp.value === '') return;
-            const m = Math.max(0, Math.min(99, parseInt(mInp?.value, 10) || 0));
-            const s = Math.max(0, Math.min(59, parseInt(sInp?.value, 10) || 0));
-            state.alliance.rallyGlobal.counterTimers[grpKey] = { min: m, sec: s };
-            persistState();
-            if (!rallyTimerState.counter[grpKey]?.running) {
-                resetCounterGroupTimer(grpKey);
-            }
         };
 
         window.toggleCounterGroupTimer = function(grpKey) {
@@ -9632,6 +9652,19 @@ you can refill the form if you made mistake or need to update`
             renderRallySyncCountdownUI();
         };
 
+        window.updateSyncCarAlliance = function(carId, newAlliance) {
+            ensureRallyEditorState();
+            const car = state.alliance.rallyCars.find(c => c.id === carId);
+            if (!car) return;
+            car.alliance = newAlliance;
+            recordChangeLog('集結同步', `修改車隊（${car.leader || '未命名車頭'}）聯盟為 ${newAlliance}`);
+            persistState();
+            renderRallySyncCountdownUI();
+            if (typeof renderRallyEditorModule === 'function') {
+                renderRallyEditorModule();
+            }
+        };
+    
         window.updateRallyCarLaunchTime = function(carId, field, val) {
             ensureRallyEditorState();
             const car = state.alliance.rallyCars.find(c => c.id === carId);
@@ -9648,7 +9681,59 @@ you can refill the form if you made mistake or need to update`
             renderRallySyncCountdownUI();
         };
 
+        let svsRallyLang = 'cn';
+
+        const SVS_RALLY_I18N = {
+            cn: {
+                pageTitle: '集結倒數計時與車隊同步',
+                modeAll: '全部',
+                modeCounter: '反集結',
+                masterLabel: '全部倒數設定：',
+                minUnit: '分',
+                secUnit: '秒',
+                startMaster: '開始倒數',
+                pause: '暫停',
+                start: '開始',
+                reset: '重置',
+                leaderFallback: (idx) => `車頭 ${idx + 1}`,
+                launchLabel: '開集結：',
+                counterTimerPrefix: (grpKey) => grpKey === '1' ? '反集結倒數 1' : `反集結倒數 ${grpKey}`,
+                manageCars: (cnt) => `管 ${cnt} 車`,
+                noCounterCars: '目前尚無「反集結」角色的車頭，請在下方車隊將角色設為反集結'
+            },
+            en: {
+                pageTitle: 'Rally Countdown',
+                modeAll: 'All',
+                modeCounter: 'Counter Rally 1',
+                masterLabel: 'All Countdown:',
+                minUnit: 'm',
+                secUnit: 's',
+                startMaster: 'Start',
+                pause: 'Pause',
+                start: 'Start',
+                reset: 'Reset',
+                leaderFallback: (idx) => `Leader ${idx + 1}`,
+                launchLabel: 'Launch:',
+                counterTimerPrefix: (grpKey) => grpKey === '1' ? 'Counter Rally 1' : `Counter Rally ${grpKey}`,
+                manageCars: (cnt) => `${cnt} Cars`,
+                noCounterCars: 'No Counter Rally leaders yet. Set a car role to Counter Rally below.'
+            }
+        };
+        window.setSvsRallyLang = function(lang) {
+            svsRallyLang = lang === 'en' ? 'en' : 'cn';
+            renderRallySyncCountdownUI();
+        };
+
+        function getCarAllianceBadgeCls(allianceVal) {
+            const al = String(allianceVal || '').toUpperCase().trim();
+            if (al === 'RGN') return 'bg-emerald-950/80 border-emerald-500/70 text-emerald-300';
+            if (al === 'DRK') return 'bg-amber-950/80 border-amber-500/70 text-amber-300';
+            if (al === 'HAN') return 'bg-cyan-950/80 border-cyan-500/70 text-cyan-300';
+            return 'bg-zinc-900 border-zinc-700 text-zinc-300';
+        }
+
         function buildSyncCarCardHtml(car, idx, st, now, allowGroupSelect = false) {
+            const t = SVS_RALLY_I18N[svsRallyLang] || SVS_RALLY_I18N.cn;
             const launchMs = getCarLaunchTotalMs(car);
             const rt = (st.carRuntime && st.carRuntime[car.id]) || { triggered: false, flashUntil: 0 };
             const isFlashingRed = now < rt.flashUntil;
@@ -9658,21 +9743,30 @@ you can refill the form if you made mistake or need to update`
                 : (st.running && rt.triggered)
                     ? 'bg-amber-950/30 border-amber-500/50'
                     : 'bg-zinc-950/90 border-zinc-800';
-            const leaderTitle = car.leader && car.leader.trim() !== '' ? car.leader.trim() : `車頭 ${idx + 1}`;
+            const leaderTitle = car.leader && car.leader.trim() !== '' ? car.leader.trim() : t.leaderFallback(idx);
             const curGrp = ['1', '2', '3'].includes(String(car.counterGroup)) ? String(car.counterGroup) : '1';
+            const carAlliance = (car.alliance || state.alliance?.rallyGlobal?.attackAlliance || 'RGN').trim();
 
             return `
                 <div class="rounded-lg border p-2.5 space-y-2 transition-colors duration-150 ${cardCls}">
                     <div class="flex items-center justify-between gap-1.5">
                         <div class="flex items-center gap-1.5 min-w-0">
                             <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 shrink-0">#${idx + 1}</span>
+                            <select onchange="updateSyncCarAlliance('${car.id}', this.value)"
+                                title="${svsRallyLang === 'en' ? 'Switch Alliance (RGN / DRK / HAN)' : '切換聯盟 (RGN / DRK / HAN)'}"
+                                class="font-mono text-[10px] px-1.5 py-0.5 rounded border font-semibold shrink-0 cursor-pointer focus:outline-none ${getCarAllianceBadgeCls(carAlliance)}">
+                                ${['RGN', 'DRK', 'HAN'].map(al => `
+                                    <option value="${al}" class="bg-zinc-900 text-zinc-100" ${carAlliance.toUpperCase() === al ? 'selected' : ''}>${al}</option>
+                                `).join('')}
+                            </select>
                             <span class="font-semibold truncate ${isFlashingRed ? 'text-rose-200' : 'text-white'}">${esc(leaderTitle)}</span>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${allowGroupSelect ? `
-                                <div class="inline-flex items-center rounded bg-zinc-900 border border-zinc-700 p-0.5 font-mono text-[11px]" title="選擇所屬反集結倒數 (1 / 2 / 3)">
+                                <div class="inline-flex items-center rounded bg-zinc-900 border border-zinc-700 p-0.5 font-mono text-[11px]" title="${svsRallyLang === 'en' ? 'Assign to Counter Rally 1 / 2 / 3' : '指定反集結倒數 1 / 2 / 3'}">
                                     ${['1', '2', '3'].map(gNum => `
                                         <button type="button" onclick="updateRallyCarCounterGroup('${car.id}', '${gNum}')"
+                                            title="${svsRallyLang === 'en' ? `Counter Rally ${gNum}` : `反集結倒數 ${gNum}`}"
                                             class="px-1.5 py-0.5 rounded font-semibold transition ${
                                                 curGrp === gNum
                                                     ? 'bg-rose-600 text-white shadow-xs'
@@ -9689,16 +9783,16 @@ you can refill the form if you made mistake or need to update`
                         </div>
                     </div>
                     <div class="flex items-center justify-between gap-1 text-[11px] font-mono">
-                        <span class="text-zinc-400 font-sans">開集結：</span>
+                        <span class="text-zinc-400 font-sans">${t.launchLabel}</span>
                         <div class="flex items-center gap-1">
                             <input type="number" min="0" max="99" value="${car.launchMin ?? 0}"
                                 onchange="updateRallyCarLaunchTime('${car.id}', 'launchMin', this.value)"
                                 class="w-9 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-zinc-100 focus:outline-none">
-                            <span class="text-zinc-400">分</span>
+                            <span class="text-zinc-400">${t.minUnit}</span>
                             <input type="number" min="0" max="59" value="${car.launchSec ?? 50}"
                                 onchange="updateRallyCarLaunchTime('${car.id}', 'launchSec', this.value)"
                                 class="w-9 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-zinc-100 focus:outline-none">
-                            <span class="text-zinc-400">秒</span>
+                            <span class="text-zinc-400">${t.secUnit}</span>
                         </div>
                     </div>
                 </div>
@@ -9709,14 +9803,27 @@ you can refill the form if you made mistake or need to update`
             ensureRallyEditorState();
             const g = state.alliance.rallyGlobal;
             const mode = g.countdownMode === 'counter' ? 'counter' : 'all';
+            const t = SVS_RALLY_I18N[svsRallyLang] || SVS_RALLY_I18N.cn;
             const modeSel = document.getElementById('rally-countdown-mode');
             if (modeSel && modeSel.value !== mode) modeSel.value = mode;
+
+            const pageTitleEl = document.getElementById('svs-rally-page-title');
+            if (pageTitleEl) pageTitleEl.textContent = t.pageTitle;
 
             const tabBtnAll = document.getElementById('svs-tab-mode-all');
             const tabBtnCounter = document.getElementById('svs-tab-mode-counter');
             if (tabBtnAll && tabBtnCounter) {
+                tabBtnAll.textContent = t.modeAll;
+                tabBtnCounter.textContent = t.modeCounter;
                 tabBtnAll.className = `px-3 py-1 rounded-md font-semibold transition ${mode === 'all' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-white'}`;
                 tabBtnCounter.className = `px-3 py-1 rounded-md font-semibold transition ${mode === 'counter' ? 'bg-rose-600 text-white' : 'text-zinc-400 hover:text-white'}`;
+            }
+
+            const langCnBtn = document.getElementById('svs-lang-btn-cn');
+            const langEnBtn = document.getElementById('svs-lang-btn-en');
+            if (langCnBtn && langEnBtn) {
+                langCnBtn.className = `px-2.5 py-1 rounded-md font-semibold transition ${svsRallyLang === 'cn' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white'}`;
+                langEnBtn.className = `px-2.5 py-1 rounded-md font-semibold transition ${svsRallyLang === 'en' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white'}`;
             }
 
             const bodyEl = document.getElementById('rally-countdown-body');
@@ -9745,15 +9852,15 @@ you can refill the form if you made mistake or need to update`
                 renderedHtml = `
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1 font-mono">
-                            <span class="text-zinc-400 text-[11px] font-sans">全部倒數設定：</span>
+                            <span class="text-zinc-400 text-[11px] font-sans">${t.masterLabel}</span>
                             <input type="number" id="rally-master-min" min="0" max="99" value="${g.masterMin ?? 1}"
-                                oninput="updateRallyMasterDuration()"
+                                oninput="updateRallyMasterDuration(this)"
                                 class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
-                            <span class="text-zinc-400">分</span>
+                            <span class="text-zinc-400">${t.minUnit}</span>
                             <input type="number" id="rally-master-sec" min="0" max="59" value="${g.masterSec ?? 0}"
-                                oninput="updateRallyMasterDuration()"
+                                oninput="updateRallyMasterDuration(this)"
                                 class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
-                            <span class="text-zinc-400">秒</span>
+                            <span class="text-zinc-400">${t.secUnit}</span>
                         </div>
                         <div class="flex items-center gap-2.5">
                             <div class="font-mono text-3xl sm:text-5xl font-extrabold tracking-wider bg-zinc-950 border rounded-lg px-4 py-1.5 ${
@@ -9765,11 +9872,11 @@ you can refill the form if you made mistake or need to update`
                                 class="px-3 py-1.5 rounded-lg font-medium transition ${
                                     st.running ? 'bg-zinc-800 hover:bg-zinc-700 text-amber-300' : 'bg-emerald-600 hover:bg-emerald-500 text-white'
                                 }">
-                                ${st.running ? '暫停' : '開始倒數'}
+                                ${st.running ? t.pause : t.startMaster}
                             </button>
                             <button type="button" onclick="resetRallyMasterTimer()"
                                 class="px-3 py-1.5 rounded-lg border border-zinc-700 hover:border-zinc-500 text-zinc-200 font-medium transition">
-                                重置
+                                ${t.reset}
                             </button>
                         </div>
                     </div>
@@ -9787,7 +9894,7 @@ you can refill the form if you made mistake or need to update`
                         const grpKey = ['1', '2', '3'].includes(String(car.counterGroup)) ? String(car.counterGroup) : '1';
                         return buildSyncCarCardHtml(car, idx, rallyTimerState.counter[grpKey], now, true);
                     }).join('')
-                    : `<div class="col-span-full text-zinc-500 text-center py-3 border border-dashed border-zinc-800 rounded-lg">目前尚無「反集結」角色的車頭，請在下方車隊將角色設為反集結</div>`;
+                    : `<div class="col-span-full text-zinc-500 text-center py-3 border border-dashed border-zinc-800 rounded-lg">${t.noCounterCars}</div>`;
 
                 const threeTimersHtml = ['1', '2', '3'].map(grpKey => {
                     const cfg = g.counterTimers[grpKey] || { min: 1, sec: 0 };
@@ -9801,8 +9908,8 @@ you can refill the form if you made mistake or need to update`
                         <div class="bg-zinc-950/90 border ${st.running ? 'border-emerald-500/50' : 'border-zinc-800'} rounded-xl p-3 space-y-2.5">
                             <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2">
                                 <div class="flex items-center gap-1.5">
-                                    <span class="font-semibold text-rose-300 text-xs">反集結倒數 ${grpKey}</span>
-                                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-900 border border-zinc-700 text-zinc-400">管 ${assignedCount} 車</span>
+                                    <span class="font-semibold text-rose-300 text-xs">${t.counterTimerPrefix(grpKey)}</span>
+                                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-900 border border-zinc-700 text-zinc-400">${t.manageCars(assignedCount)}</span>
                                 </div>
                                 <div class="font-mono text-2xl sm:text-4xl font-extrabold ${st.running ? 'text-emerald-300' : 'text-blue-300'}">
                                     ${formatMinSec(st.remainingMs)}
@@ -9811,24 +9918,24 @@ you can refill the form if you made mistake or need to update`
                             <div class="flex items-center justify-between gap-1.5 font-mono text-[11px]">
                                 <div class="flex items-center gap-1">
                                     <input type="number" id="cg-min-${grpKey}" min="0" max="99" value="${cfg.min ?? 1}"
-                                        oninput="updateCounterGroupDuration('${grpKey}')"
+                                        oninput="updateCounterGroupDuration('${grpKey}', this)"
                                         class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
-                                    <span class="text-zinc-400">分</span>
+                                    <span class="text-zinc-400">${t.minUnit}</span>
                                     <input type="number" id="cg-sec-${grpKey}" min="0" max="59" value="${cfg.sec ?? 0}"
-                                        oninput="updateCounterGroupDuration('${grpKey}')"
+                                        oninput="updateCounterGroupDuration('${grpKey}', this)"
                                         class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
-                                    <span class="text-zinc-400">秒</span>
+                                    <span class="text-zinc-400">${t.secUnit}</span>
                                 </div>
                                 <div class="flex items-center gap-1 font-sans">
                                     <button type="button" onclick="toggleCounterGroupTimer('${grpKey}')"
                                         class="px-2.5 py-1 rounded font-medium transition ${
                                             st.running ? 'bg-zinc-800 hover:bg-zinc-700 text-amber-300' : 'bg-emerald-600 hover:bg-emerald-500 text-white'
                                         }">
-                                        ${st.running ? '暫停' : '開始'}
+                                        ${st.running ? t.pause : t.start}
                                     </button>
                                     <button type="button" onclick="resetCounterGroupTimer('${grpKey}')"
                                         class="px-2.5 py-1 rounded border border-zinc-700 hover:border-zinc-500 text-zinc-200 transition">
-                                        重置
+                                        ${t.reset}
                                     </button>
                                 </div>
                             </div>
@@ -9858,6 +9965,7 @@ you can refill the form if you made mistake or need to update`
                     }
                 }
             }
+            applyPetBuffVisibilityUI();
         }
 
         function tickRallyMasterTimer() {
@@ -9984,6 +10092,7 @@ you can refill the form if you made mistake or need to update`
                 `;
                 grid.appendChild(card);
             });
+            applyPetBuffVisibilityUI();
         }
 
         window.addPetBuffTimer = function() {
@@ -10053,6 +10162,47 @@ you can refill the form if you made mistake or need to update`
             persistState();
             renderPetBuffTimers();
         };
+
+        window.toggleRallyPetBuffVisibility = function() {
+            ensureRallyEditorState();
+            const g = state.alliance.rallyGlobal;
+            g.showPetBuff = !(g.showPetBuff !== false);
+            recordChangeLog('集結同步', `${g.showPetBuff ? '開啟' : '關閉'}顯示寵物增益倒計時`);
+            persistState();
+            applyPetBuffVisibilityUI();
+        };
+
+        function applyPetBuffVisibilityUI() {
+            ensureRallyEditorState();
+            const show = state.alliance.rallyGlobal.showPetBuff !== false;
+
+            const petGrid = document.getElementById('pet-buff-timers-grid');
+            const petBox = petGrid ? petGrid.closest('.bg-zinc-900\\/75') : null;
+            if (petBox) petBox.classList.toggle('hidden', !show);
+
+            const svsPetBox = document.getElementById('svs-pet-buff-box');
+            if (svsPetBox) {
+                svsPetBox.classList.toggle('hidden', !show);
+                if (show && petGrid) {
+                    svsPetBox.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-amber-300">${svsRallyLang === 'en' ? 'Pet Buff Timer (2h)' : '寵物增益倒計時（2 小時）'}</span>
+                            <span class="text-[11px] font-mono text-zinc-400">${(state.alliance.petBuffTimers || []).length} ${svsRallyLang === 'en' ? 'timers' : '個計時器'}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${petGrid.innerHTML}</div>
+                    `;
+                }
+            }
+
+            document.querySelectorAll('[data-pet-toggle-btn="true"]').forEach(btn => {
+                btn.textContent = show
+                    ? (svsRallyLang === 'en' ? 'Pet: ON' : '顯示寵物：開')
+                    : (svsRallyLang === 'en' ? 'Pet: OFF' : '顯示寵物：關');
+                btn.className = show
+                    ? 'px-2.5 py-1 rounded-md text-xs font-semibold transition bg-amber-600 text-white'
+                    : 'px-2.5 py-1 rounded-md text-xs font-semibold transition bg-zinc-800 text-zinc-400 hover:text-white';
+            });
+        }
 
         setInterval(() => {
             tickRallyMasterTimer();
