@@ -9704,7 +9704,7 @@ you can refill the form if you made mistake or need to update`
             en: {
                 pageTitle: 'Rally Countdown',
                 modeAll: 'All',
-                modeCounter: 'Counter Rally 1',
+                modeCounter: 'Counter Rally',
                 masterLabel: 'All Countdown:',
                 minUnit: 'm',
                 secUnit: 's',
@@ -9713,8 +9713,8 @@ you can refill the form if you made mistake or need to update`
                 start: 'Start',
                 reset: 'Reset',
                 leaderFallback: (idx) => `Leader ${idx + 1}`,
-                launchLabel: 'Launch:',
-                counterTimerPrefix: (grpKey) => grpKey === '1' ? 'Counter Rally 1' : `Counter Rally ${grpKey}`,
+                launchLabel: 'Rally time:',
+                counterTimerPrefix: (grpKey) => grpKey === '1' ? 'Counter Rally 2' : `Counter Rally ${grpKey}`,
                 manageCars: (cnt) => `${cnt} Cars`,
                 noCounterCars: 'No Counter Rally leaders yet. Set a car role to Counter Rally below.'
             }
@@ -9754,12 +9754,12 @@ you can refill the form if you made mistake or need to update`
                             <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 shrink-0">#${idx + 1}</span>
                             <select onchange="updateSyncCarAlliance('${car.id}', this.value)"
                                 title="${svsRallyLang === 'en' ? 'Switch Alliance (RGN / DRK / HAN)' : '切換聯盟 (RGN / DRK / HAN)'}"
-                                class="font-mono text-[10px] px-1.5 py-0.5 rounded border font-semibold shrink-0 cursor-pointer focus:outline-none ${getCarAllianceBadgeCls(carAlliance)}">
+                                class="font-mono text-[9px] leading-tight px-1 py-0.5 rounded border font-semibold shrink-0 cursor-pointer focus:outline-none ${getCarAllianceBadgeCls(carAlliance)}">
                                 ${['RGN', 'DRK', 'HAN'].map(al => `
                                     <option value="${al}" class="bg-zinc-900 text-zinc-100" ${carAlliance.toUpperCase() === al ? 'selected' : ''}>${al}</option>
                                 `).join('')}
                             </select>
-                            <span class="font-semibold truncate ${isFlashingRed ? 'text-rose-200' : 'text-white'}">${esc(leaderTitle)}</span>
+                            <span class="font-semibold break-words leading-snug ${isFlashingRed ? 'text-rose-200' : 'text-white'}">${esc(leaderTitle)}</span>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${allowGroupSelect ? `
@@ -10177,9 +10177,6 @@ you can refill the form if you made mistake or need to update`
             const show = state.alliance.rallyGlobal.showPetBuff !== false;
 
             const petGrid = document.getElementById('pet-buff-timers-grid');
-            const petBox = petGrid ? petGrid.closest('.bg-zinc-900\\/75') : null;
-            if (petBox) petBox.classList.toggle('hidden', !show);
-
             const svsPetBox = document.getElementById('svs-pet-buff-box');
             if (svsPetBox) {
                 svsPetBox.classList.toggle('hidden', !show);
