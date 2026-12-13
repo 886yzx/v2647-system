@@ -542,6 +542,9 @@
                     <button onclick="switchMainTab('tab-roster')" data-maintab="tab-roster" class="main-tab-btn px-3 py-1.5 rounded-md border border-transparent text-zinc-400 hover:text-white whitespace-nowrap transition">
                         2647 RGN
                     </button>
+                    <button onclick="switchMainTab('tab-svs-rally')" data-maintab="tab-svs-rally" class="main-tab-btn px-3 py-1.5 rounded-md border border-transparent text-zinc-400 hover:text-white whitespace-nowrap transition">
+                        集結同步
+                    </button>
                     <button onclick="switchMainTab('tab-migration')" data-maintab="tab-migration" class="main-tab-btn px-3 py-1.5 rounded-md border border-transparent text-zinc-400 hover:text-white whitespace-nowrap transition">
                         移民
                     </button>
@@ -1090,6 +1093,7 @@
 
                 <!-- SvS -->
                 <div id="roster-svs-view" class="roster-sub-panel hidden space-y-4">
+                    <div id="svs-sync-rally-section" class="bg-[#18181b] border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4"></div>
                     <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
                         <div class="flex flex-wrap items-center gap-2.5">
@@ -1383,13 +1387,15 @@
                             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-2.5">
                                 <div class="flex flex-wrap items-center gap-2.5">
                                     <span class="text-xs font-semibold text-blue-300">集結倒數計時器</span>
-                                    <div class="flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1">
-                                        <span class="text-zinc-400 text-[11px]">倒計時模式：</span>
-                                        <select id="rally-countdown-mode" onchange="updateRallyCountdownMode(this.value)"
-                                            class="bg-zinc-900 border border-zinc-700 rounded px-2 py-0.5 text-amber-300 font-semibold focus:outline-none">
-                                            <option value="all">全部</option>
-                                            <option value="counter">反集結</option>
-                                        </select>
+                                    <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1">
+                                        <button type="button" onclick="updateRallyCountdownMode('all')"
+                                            class="px-3 py-1 rounded-md text-xs font-semibold transition bg-blue-600 text-white">
+                                            全部
+                                        </button>
+                                        <button type="button" onclick="updateRallyCountdownMode('counter')"
+                                            class="px-3 py-1 rounded-md text-xs font-semibold transition text-zinc-400 hover:text-white">
+                                            反集結
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -1413,6 +1419,24 @@
                             <div id="rally-unassigned-willing-list" class="space-y-3"></div>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- =====================================================================
+                 TAB: 集結同步 (2647 RGN 與 移民之間)
+            ===================================================================== -->
+            <div id="tab-svs-rally" class="main-tab-panel hidden space-y-4">
+                <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+                        <h2 class="text-sm font-semibold text-white">集結倒數計時與車隊同步</h2>
+                        <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1 text-xs">
+                            <button type="button" id="svs-tab-mode-all" onclick="updateRallyCountdownMode('all')"
+                                class="px-3 py-1 rounded-md font-semibold transition bg-blue-600 text-white">全部</button>
+                            <button type="button" id="svs-tab-mode-counter" onclick="updateRallyCountdownMode('counter')"
+                                class="px-3 py-1 rounded-md font-semibold transition text-zinc-400 hover:text-white">反集結</button>
+                        </div>
+                    </div>
+                    <div id="svs-standalone-rally-body" class="space-y-3"></div>
                 </div>
             </div>
 
@@ -1474,10 +1498,16 @@
 
                     <div class="bg-zinc-900/60 border border-zinc-800 rounded-xl p-3 space-y-2.5 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-semibold text-zinc-200">各聯盟普邀名額分配 (DRK · RGN · UCC · HAN · IBB，合計上限 35)</span>
-                            <span id="mig-alliance-bar-text" class="font-mono text-[11px] text-zinc-400">已分配配額 0 / 35</span>
+                            <span class="font-semibold text-zinc-200">各聯盟普邀名額分配（合計上限 35）</span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <select id="mig-rename-from" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-0.5 font-mono text-amber-300 text-[11px]"></select>
+                                <span class="text-zinc-500">→</span>
+                                <input type="text" id="mig-rename-to" placeholder="新分類名稱" class="w-24 bg-zinc-900 border border-zinc-700 rounded px-2 py-0.5 font-mono text-white text-[11px]">
+                                <button type="button" onclick="renameMigrationAlliance()" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-medium">改名</button>
+                                <span id="mig-alliance-bar-text" class="font-mono text-[11px] text-zinc-400 ml-1">已分配配額 0 / 35</span>
+                            </div>
                         </div>
-                        <div id="mig-alliances-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+                        <div id="mig-alliances-grid" class="flex flex-wrap sm:flex-nowrap items-stretch gap-2 w-full"></div>
                     </div>
 
                     <div class="space-y-2">
@@ -3148,7 +3178,8 @@
                     RGN: { count: 7 },
                     UCC: { count: 7 },
                     HAN: { count: 7 },
-                    IBB: { count: 7 }
+                    IBB: { count: 7 },
+                    NWH: { count: 0 }
                 },
                 roster: [],
                 note: ''
@@ -4871,6 +4902,19 @@ you can refill the form if you made mistake or need to update`
             }
 
             if (!st.svs.personalAccountId) st.svs.personalAccountId = 'acc_0';
+            if (st.bearHunt && (!Array.isArray(st.bearHunt.accounts) || !st.bearHunt.accounts.length)) {
+                const firstAcc = {
+                    id: 'bacc_1',
+                    name: '米菲',
+                    topNote: st.bearHunt.topNote || '',
+                    ownRally: Array.isArray(st.bearHunt.ownRally) ? [...st.bearHunt.ownRally] : ['布拉德利', '', ''],
+                    squads: Array.isArray(st.bearHunt.squads) ? JSON.parse(JSON.stringify(st.bearHunt.squads)) : [],
+                    scoreLogs: Array.isArray(st.bearHunt.scoreLogs) ? JSON.parse(JSON.stringify(st.bearHunt.scoreLogs)) : [],
+                    recommendedHeroes: Array.isArray(st.bearHunt.recommendedHeroes) ? JSON.parse(JSON.stringify(st.bearHunt.recommendedHeroes)) : []
+                };
+                st.bearHunt.accounts = [firstAcc];
+                st.bearHunt.activeAccountId = firstAcc.id;
+            }
             if (!st.legion.foundry) st.legion.foundry = { metric: 'combat', listSort: 'slot', activeDate: '', sessions: {}, absentLastTime: {}, assignments: {} };
             if (!st.legion.foundry.listSort) st.legion.foundry.listSort = 'slot';
             if (!st.legion.canyon) st.legion.canyon = { metric: 'combat', listSort: 'slot', activeDate: '', sessions: {}, absentLastTime: {}, assignments: {} };
@@ -6823,6 +6867,7 @@ you can refill the form if you made mistake or need to update`
             'tab-growth': { key: 'growth', label: '個人養成' },
             'tab-announcements': { key: 'announcements', label: '公告' },
             'tab-roster': { key: 'roster', label: '2647 RGN' },
+            'tab-svs-rally': { key: 'svs_rally', label: '集結同步' },
             'tab-migration': { key: 'migration', label: '移民' },
             'tab-bear': { key: 'bear', label: '獵熊' },
             'tab-events': { key: 'events', label: '活動參與' },
@@ -6853,6 +6898,9 @@ you can refill the form if you made mistake or need to update`
             if (btn) btn.classList.add('tab-active');
             if (tabId === 'tab-announcements' && typeof autoSelectAnnouncementsByToday === 'function') {
                 autoSelectAnnouncementsByToday();
+            }
+            if (tabId === 'tab-svs-rally' && typeof renderRallySyncCountdownUI === 'function') {
+                renderRallySyncCountdownUI();
             }
             // Log page visit for View Mode members
             const sess = getActiveSessionInfo();
@@ -7281,10 +7329,43 @@ you can refill the form if you made mistake or need to update`
         // 6. TAB: 獵熊
         // =========================================================================
         function renderBearHunt() {
-            const topNoteEl = document.getElementById('bear-top-note');
-            if (topNoteEl) topNoteEl.value = state.bearHunt.topNote || '';
+            const cur = getActiveBearAccount();
+            const bearPanel = document.getElementById('tab-bear');
+            if (bearPanel) {
+                let bar = document.getElementById('bear-account-switcher-bar');
+                if (!bar) {
+                    bar = document.createElement('div');
+                    bar.id = 'bear-account-switcher-bar';
+                    bar.className = 'flex flex-wrap items-center justify-between gap-2 bg-[#18181b] border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs';
+                    bearPanel.prepend(bar);
+                }
+                const accounts = state.bearHunt.accounts || [];
+                const tabsHtml = accounts.map(acc => `
+                    <button type="button" onclick="switchBearAccount('${esc(acc.id)}')"
+                        class="px-3 py-1 rounded-md border transition ${acc.id === cur.id ? 'subtab-active border-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white'}">
+                        ${esc(acc.name)}
+                    </button>
+                `).join('');
+                bar.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-1.5">${tabsHtml}</div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <input type="text" id="bear-rename-acc-input" value="${esc(cur.name)}" placeholder="賬號名稱"
+                            onchange="renameActiveBearAccount(this.value)"
+                            class="w-28 bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded px-2 py-1 text-white focus:outline-none">
+                        <button type="button" onclick="renameActiveBearAccount(document.getElementById('bear-rename-acc-input')?.value)"
+                            class="px-2.5 py-1 rounded border border-amber-500/40 text-amber-300 hover:bg-amber-950/40 transition">改名</button>
+                        <button type="button" onclick="addBearAccount()"
+                            class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium transition">+ 新增賬號</button>
+                        <button type="button" onclick="deleteActiveBearAccount()"
+                            class="px-2.5 py-1 rounded border border-rose-500/40 text-rose-300 hover:bg-rose-950/40 transition">刪除</button>
+                    </div>
+                `;
+            }
 
-            const own = state.bearHunt.ownRally || ['布拉德利', '', ''];
+            const topNoteEl = document.getElementById('bear-top-note');
+            if (topNoteEl) topNoteEl.value = cur.topNote || '';
+
+            const own = cur.ownRally || ['布拉德利', '', ''];
             const h1 = document.getElementById('bear-own-h1');
             const h2 = document.getElementById('bear-own-h2');
             const h3 = document.getElementById('bear-own-h3');
@@ -7295,7 +7376,7 @@ you can refill the form if you made mistake or need to update`
             const sqContainer = document.getElementById('bear-squads-container');
             if (sqContainer) {
                 sqContainer.innerHTML = '';
-                state.bearHunt.squads.forEach((sq, idx) => {
+                (cur.squads || []).forEach((sq, idx) => {
                     const card = document.createElement('div');
                     card.className = 'bg-zinc-900/75 border border-zinc-800 rounded-lg p-2 space-y-1.5 text-xs';
                     card.innerHTML = `
@@ -7322,11 +7403,12 @@ you can refill the form if you made mistake or need to update`
 
             const accSel = document.getElementById('bear-log-account');
             if (accSel) {
-                const prevAcc = accSel.value;
-                accSel.innerHTML = state.accounts.map(a =>
-                    `<option value="${esc(a.name)}">${esc(a.name)} (${esc(a.alliance)})</option>`
+                const bearAccNames = (state.bearHunt.accounts || []).map(a => a.name).filter(Boolean);
+                const opts = bearAccNames.length ? bearAccNames : [cur.name];
+                accSel.innerHTML = opts.map(nm =>
+                    `<option value="${esc(nm)}" ${nm === cur.name ? 'selected' : ''}>${esc(nm)}</option>`
                 ).join('');
-                if (prevAcc && [...accSel.options].some(o => o.value === prevAcc)) accSel.value = prevAcc;
+                accSel.value = cur.name;
             }
 
             const dateInp = document.getElementById('bear-log-date');
@@ -7334,7 +7416,7 @@ you can refill the form if you made mistake or need to update`
                 dateInp.value = new Date().toISOString().slice(0, 10);
             }
 
-            const logs = state.bearHunt.scoreLogs || [];
+            const logs = cur.scoreLogs || [];
             const best = logs.reduce((mx, l) => Math.max(mx, parseFloat(l.score) || 0), 0);
             const bestEl = document.getElementById('bear-best-score');
             if (bestEl) bestEl.textContent = best.toLocaleString();
@@ -7364,37 +7446,116 @@ you can refill the form if you made mistake or need to update`
             renderBearRecommendedHeroes();
         }
 
-        window.updateBearTopNote = function(val) { state.bearHunt.topNote = val; recordChangeLog('獵熊', `修改獵熊備註為「${val || '空'}」`); persistState(); };
-        window.updateBearOwn = function(idx, val) { state.bearHunt.ownRally[idx] = val; recordChangeLog('獵熊', `修改開車車頭第 ${idx + 1} 格為「${val || '空'}」`); persistState(); };
-        window.updateBearSquadLeader = function(idx, val) { const sq = state.bearHunt.squads[idx]; sq.leader = val; recordChangeLog('獵熊', `修改車隊 ${sq.label} 車頭為「${val || '空'}」`); persistState(); };
+        function getActiveBearAccount() {
+            if (!state.bearHunt) state.bearHunt = {};
+            if (!Array.isArray(state.bearHunt.accounts) || !state.bearHunt.accounts.length) {
+                const firstAcc = {
+                    id: 'bacc_1',
+                    name: '米菲',
+                    topNote: state.bearHunt.topNote || '',
+                    ownRally: Array.isArray(state.bearHunt.ownRally) ? [...state.bearHunt.ownRally] : ['布拉德利', '', ''],
+                    squads: Array.isArray(state.bearHunt.squads) ? JSON.parse(JSON.stringify(state.bearHunt.squads)) : [],
+                    scoreLogs: Array.isArray(state.bearHunt.scoreLogs) ? JSON.parse(JSON.stringify(state.bearHunt.scoreLogs)) : [],
+                    recommendedHeroes: Array.isArray(state.bearHunt.recommendedHeroes) ? JSON.parse(JSON.stringify(state.bearHunt.recommendedHeroes)) : []
+                };
+                state.bearHunt.accounts = [firstAcc];
+                state.bearHunt.activeAccountId = firstAcc.id;
+            }
+            const cur = state.bearHunt.accounts.find(a => a.id === state.bearHunt.activeAccountId);
+            if (!cur) {
+                state.bearHunt.activeAccountId = state.bearHunt.accounts[0].id;
+                return state.bearHunt.accounts[0];
+            }
+            return cur;
+        }
+        
+        window.switchBearAccount = function(accId) {
+            state.bearHunt.activeAccountId = accId;
+            persistState();
+            renderBearHunt();
+        };
+        
+        window.addBearAccount = function() {
+            const idx = (state.bearHunt.accounts || []).length + 1;
+            const newAcc = {
+                id: 'bacc_' + Date.now(),
+                name: `獵熊賬號 ${idx}`,
+                topNote: '',
+                ownRally: ['布拉德利', '', ''],
+                squads: ['A','B','C','D','E','F'].map((lbl, i) => ({
+                    id: `sq_${lbl}_${Date.now()}_${i}`, label: lbl, leader: '', heroes: ['', '', '']
+                })),
+                scoreLogs: [],
+                recommendedHeroes: []
+            };
+            state.bearHunt.accounts.push(newAcc);
+            state.bearHunt.activeAccountId = newAcc.id;
+            recordChangeLog('獵熊', `新增獵熊賬號「${newAcc.name}」`);
+            persistState();
+            renderBearHunt();
+        };
+        
+        window.renameActiveBearAccount = function(newName) {
+            const clean = String(newName || '').trim();
+            if (!clean) return;
+            const cur = getActiveBearAccount();
+            const oldName = cur.name;
+            cur.name = clean;
+            recordChangeLog('獵熊', `獵熊賬號改名：「${oldName}」→「${clean}」`);
+            persistState();
+            renderBearHunt();
+        };
+        
+        window.deleteActiveBearAccount = function() {
+            if ((state.bearHunt.accounts || []).length <= 1) {
+                showToast('至少需保留 1 個獵熊賬號');
+                return;
+            }
+            const cur = getActiveBearAccount();
+            openConfirm('刪除獵熊賬號', `確定要刪除獵熊賬號「${cur.name}」及其所有資料嗎？`, () => {
+                state.bearHunt.accounts = state.bearHunt.accounts.filter(a => a.id !== cur.id);
+                state.bearHunt.activeAccountId = state.bearHunt.accounts[0].id;
+                recordChangeLog('獵熊', `刪除獵熊賬號「${cur.name}」`);
+                persistState();
+                renderBearHunt();
+            });
+        };
+        
+        window.updateBearTopNote = function(val) { const cur = getActiveBearAccount(); cur.topNote = val; recordChangeLog('獵熊', `[${cur.name}] 修改獵熊備註為「${val || '空'}」`); persistState(); };
+        window.updateBearOwn = function(idx, val) { const cur = getActiveBearAccount(); cur.ownRally[idx] = val; recordChangeLog('獵熊', `[${cur.name}] 修改開車車頭第 ${idx + 1} 格為「${val || '空'}」`); persistState(); };
+        window.updateBearSquadLeader = function(idx, val) { const cur = getActiveBearAccount(); const sq = cur.squads[idx]; sq.leader = val; recordChangeLog('獵熊', `[${cur.name}] 修改車隊 ${sq.label} 車頭為「${val || '空'}」`); persistState(); };
         window.updateBearSquadHero = function(sqIdx, hIdx, val) {
-            if (!state.bearHunt.squads[sqIdx].heroes) state.bearHunt.squads[sqIdx].heroes = ['', '', ''];
-            state.bearHunt.squads[sqIdx].heroes[hIdx] = val;
-            recordChangeLog('獵熊', `修改車隊 ${state.bearHunt.squads[sqIdx].label} 英雄 ${hIdx + 1} 為「${val || '空'}」`);
+            const cur = getActiveBearAccount();
+            if (!cur.squads[sqIdx].heroes) cur.squads[sqIdx].heroes = ['', '', ''];
+            cur.squads[sqIdx].heroes[hIdx] = val;
+            recordChangeLog('獵熊', `[${cur.name}] 修改車隊 ${cur.squads[sqIdx].label} 英雄 ${hIdx + 1} 為「${val || '空'}」`);
             persistState();
         };
         window.addBearSquad = function() {
-            const nextChar = String.fromCharCode(65 + state.bearHunt.squads.length);
-            state.bearHunt.squads.push({ id: 'sq_' + Date.now(), label: nextChar, leader: '', heroes: ['', '', ''] });
-            recordChangeLog('獵熊', `新增獵熊車隊 ${nextChar}`);
+            const cur = getActiveBearAccount();
+            const nextChar = String.fromCharCode(65 + cur.squads.length);
+            cur.squads.push({ id: 'sq_' + Date.now(), label: nextChar, leader: '', heroes: ['', '', ''] });
+            recordChangeLog('獵熊', `[${cur.name}] 新增獵熊車隊 ${nextChar}`);
             persistState();
             renderBearHunt();
         };
         window.removeBearSquad = function(idx) {
-            const sq = state.bearHunt.squads[idx];
-            state.bearHunt.squads.splice(idx, 1);
-            if (sq) recordChangeLog('獵熊', `刪除獵熊車隊 ${sq.label}`);
+            const cur = getActiveBearAccount();
+            const sq = cur.squads[idx];
+            cur.squads.splice(idx, 1);
+            if (sq) recordChangeLog('獵熊', `[${cur.name}] 刪除獵熊車隊 ${sq.label}`);
             persistState();
             renderBearHunt();
         };
         window.addBearScoreLog = function(e) {
             e.preventDefault();
+            const cur = getActiveBearAccount();
             const date = document.getElementById('bear-log-date').value;
             const account = document.getElementById('bear-log-account').value;
             const score = parseFloat(document.getElementById('bear-log-score').value) || 0;
             const note = document.getElementById('bear-log-note').value.trim();
-            state.bearHunt.scoreLogs.unshift({ id: 'bl_' + Date.now(), date, account, score, note });
-            recordChangeLog('獵熊', `新增分數記錄：${account} ${score}M (${date})`);
+            cur.scoreLogs.unshift({ id: 'bl_' + Date.now(), date, account, score, note });
+            recordChangeLog('獵熊', `[${cur.name}] 新增分數記錄：${account} ${score}M (${date})`);
             document.getElementById('bear-log-score').value = '';
             document.getElementById('bear-log-note').value = '';
             persistState();
@@ -7402,30 +7563,32 @@ you can refill the form if you made mistake or need to update`
             showToast('已新增分數記錄');
         };
         window.deleteBearScoreLog = function(id) {
-            const target = state.bearHunt.scoreLogs.find(x => x.id === id);
-            state.bearHunt.scoreLogs = state.bearHunt.scoreLogs.filter(x => x.id !== id);
-            if (target) recordChangeLog('獵熊', `刪除分數記錄：${target.account} ${target.score}M (${target.date})`);
+            const cur = getActiveBearAccount();
+            const target = cur.scoreLogs.find(x => x.id === id);
+            cur.scoreLogs = cur.scoreLogs.filter(x => x.id !== id);
+            if (target) recordChangeLog('獵熊', `[${cur.name}] 刪除分數記錄：${target.account} ${target.score}M (${target.date})`);
             persistState();
             renderBearHunt();
         };
 
         function ensureBearRecHeroes() {
-            if (!state.bearHunt) state.bearHunt = {};
-            if (!Array.isArray(state.bearHunt.recommendedHeroes)) {
-                state.bearHunt.recommendedHeroes = [
+            const cur = getActiveBearAccount();
+            if (!Array.isArray(cur.recommendedHeroes)) {
+                cur.recommendedHeroes = [
                     { id: 'brh_1', heroName: '布拉德利', note: '' },
                     { id: 'brh_2', heroName: '傑西', note: '' },
                     { id: 'brh_3', heroName: '傑賽爾', note: '' },
                     { id: 'brh_4', heroName: '書允', note: '' }
                 ];
             }
+            return cur;
         }
 
         function renderBearRecommendedHeroes() {
-            ensureBearRecHeroes();
+            const cur = ensureBearRecHeroes();
             const box = document.getElementById('bear-rec-heroes-list');
             if (!box) return;
-            const list = state.bearHunt.recommendedHeroes;
+            const list = cur.recommendedHeroes;
             if (!list.length) {
                 box.innerHTML = `<div class="text-zinc-600 text-center py-3 border border-dashed border-zinc-800 rounded-lg">點擊右上角「+ 新增推薦英雄」建立筆記</div>`;
                 return;
@@ -7452,26 +7615,26 @@ you can refill the form if you made mistake or need to update`
         }
 
         window.addBearRecommendedHero = function() {
-            ensureBearRecHeroes();
-            state.bearHunt.recommendedHeroes.push({ id: 'brh_' + Date.now(), heroName: '', note: '' });
-            recordChangeLog('獵熊', '新增獵熊推薦英雄欄位');
+            const cur = ensureBearRecHeroes();
+            cur.recommendedHeroes.push({ id: 'brh_' + Date.now(), heroName: '', note: '' });
+            recordChangeLog('獵熊', `[${cur.name}] 新增獵熊推薦英雄欄位`);
             persistState();
             renderBearRecommendedHeroes();
         };
 
         window.updateBearRecHero = function(idx, field, val) {
-            ensureBearRecHeroes();
-            if (!state.bearHunt.recommendedHeroes[idx]) return;
-            state.bearHunt.recommendedHeroes[idx][field] = val;
-            recordChangeLog('獵熊', `更新獵熊推薦英雄 #${idx + 1} 的 ${field} 為「${val || '空'}」`);
+            const cur = ensureBearRecHeroes();
+            if (!cur.recommendedHeroes[idx]) return;
+            cur.recommendedHeroes[idx][field] = val;
+            recordChangeLog('獵熊', `[${cur.name}] 更新獵熊推薦英雄 #${idx + 1} 的 ${field} 為「${val || '空'}」`);
             persistState();
             if (field === 'heroName') renderBearRecommendedHeroes();
         };
 
         window.removeBearRecHero = function(idx) {
-            ensureBearRecHeroes();
-            state.bearHunt.recommendedHeroes.splice(idx, 1);
-            recordChangeLog('獵熊', '刪除一筆獵熊推薦英雄');
+            const cur = ensureBearRecHeroes();
+            cur.recommendedHeroes.splice(idx, 1);
+            recordChangeLog('獵熊', `[${cur.name}] 刪除一筆獵熊推薦英雄`);
             persistState();
             renderBearRecommendedHeroes();
         };
@@ -8689,8 +8852,10 @@ you can refill the form if you made mistake or need to update`
                     (rec.members777 || []).forEach((nm, i) => { if (nm === oldName) rec.members777[i] = val; });
                     (rec.members888 || []).forEach((nm, i) => { if (nm === oldName) rec.members888[i] = val; });
                 });
-                (state.bearHunt.squads || []).forEach(sq => {
-                    if (sq.leader === oldName) sq.leader = val;
+                (state.bearHunt.accounts || []).forEach(bAcc => {
+                    (bAcc.squads || []).forEach(sq => {
+                        if (sq.leader === oldName) sq.leader = val;
+                    });
                 });
             }
 
@@ -9423,6 +9588,7 @@ you can refill the form if you made mistake or need to update`
             ensureRallyEditorState();
             const mInp = document.getElementById(`cg-min-${grpKey}`);
             const sInp = document.getElementById(`cg-sec-${grpKey}`);
+            if (mInp && mInp.value === '' && sInp && sInp.value === '') return;
             const m = Math.max(0, Math.min(99, parseInt(mInp?.value, 10) || 0));
             const s = Math.max(0, Math.min(59, parseInt(sInp?.value, 10) || 0));
             state.alliance.rallyGlobal.counterTimers[grpKey] = { min: m, sec: s };
@@ -9546,15 +9712,27 @@ you can refill the form if you made mistake or need to update`
             const modeSel = document.getElementById('rally-countdown-mode');
             if (modeSel && modeSel.value !== mode) modeSel.value = mode;
 
+            const tabBtnAll = document.getElementById('svs-tab-mode-all');
+            const tabBtnCounter = document.getElementById('svs-tab-mode-counter');
+            if (tabBtnAll && tabBtnCounter) {
+                tabBtnAll.className = `px-3 py-1 rounded-md font-semibold transition ${mode === 'all' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-white'}`;
+                tabBtnCounter.className = `px-3 py-1 rounded-md font-semibold transition ${mode === 'counter' ? 'bg-rose-600 text-white' : 'text-zinc-400 hover:text-white'}`;
+            }
+
             const bodyEl = document.getElementById('rally-countdown-body');
-            if (!bodyEl) return;
+            const standaloneEl = document.getElementById('svs-standalone-rally-body');
+            if (!bodyEl && !standaloneEl) return;
 
             const activeEl = document.activeElement;
-            const isTypingInBox = activeEl && bodyEl.contains(activeEl) && activeEl.tagName === 'INPUT';
-            if (isTypingInBox) return;
+            const focusedId = activeEl && ((bodyEl && bodyEl.contains(activeEl)) || (standaloneEl && standaloneEl.contains(activeEl))) && activeEl.tagName === 'INPUT'
+                ? activeEl.id
+                : null;
+            const selStart = focusedId && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
+            const selEnd = focusedId && typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null;
 
             const now = Date.now();
             const cars = state.alliance.rallyCars;
+            let renderedHtml = '';
 
             if (mode === 'all') {
                 const st = rallyTimerState.all;
@@ -9564,21 +9742,21 @@ you can refill the form if you made mistake or need to update`
 
                 const cardsHtml = cars.map((car, idx) => buildSyncCarCardHtml(car, idx, st, now, false)).join('');
 
-                bodyEl.innerHTML = `
+                renderedHtml = `
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1 font-mono">
                             <span class="text-zinc-400 text-[11px] font-sans">全部倒數設定：</span>
                             <input type="number" id="rally-master-min" min="0" max="99" value="${g.masterMin ?? 1}"
-                                onchange="updateRallyMasterDuration()"
+                                oninput="updateRallyMasterDuration()"
                                 class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
                             <span class="text-zinc-400">分</span>
                             <input type="number" id="rally-master-sec" min="0" max="59" value="${g.masterSec ?? 0}"
-                                onchange="updateRallyMasterDuration()"
+                                oninput="updateRallyMasterDuration()"
                                 class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
                             <span class="text-zinc-400">秒</span>
                         </div>
                         <div class="flex items-center gap-2.5">
-                            <div class="font-mono text-xl font-bold tracking-wider bg-zinc-950 border rounded-lg px-3 py-1 ${
+                            <div class="font-mono text-3xl sm:text-5xl font-extrabold tracking-wider bg-zinc-950 border rounded-lg px-4 py-1.5 ${
                                 st.running ? 'text-emerald-300 border-emerald-500/50' : 'text-blue-300 border-zinc-800'
                             }">
                                 ${formatMinSec(st.remainingMs)}
@@ -9623,33 +9801,33 @@ you can refill the form if you made mistake or need to update`
                         <div class="bg-zinc-950/90 border ${st.running ? 'border-emerald-500/50' : 'border-zinc-800'} rounded-xl p-3 space-y-2.5">
                             <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2">
                                 <div class="flex items-center gap-1.5">
-                                    <span class="font-semibold text-rose-300">反集結倒數 ${grpKey}</span>
+                                    <span class="font-semibold text-rose-300 text-xs">反集結倒數 ${grpKey}</span>
                                     <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-900 border border-zinc-700 text-zinc-400">管 ${assignedCount} 車</span>
                                 </div>
-                                <div class="font-mono text-lg font-bold ${st.running ? 'text-emerald-300' : 'text-blue-300'}">
+                                <div class="font-mono text-2xl sm:text-4xl font-extrabold ${st.running ? 'text-emerald-300' : 'text-blue-300'}">
                                     ${formatMinSec(st.remainingMs)}
                                 </div>
                             </div>
                             <div class="flex items-center justify-between gap-1.5 font-mono text-[11px]">
                                 <div class="flex items-center gap-1">
                                     <input type="number" id="cg-min-${grpKey}" min="0" max="99" value="${cfg.min ?? 1}"
-                                        onchange="updateCounterGroupDuration('${grpKey}')"
-                                        class="w-9 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
+                                        oninput="updateCounterGroupDuration('${grpKey}')"
+                                        class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
                                     <span class="text-zinc-400">分</span>
                                     <input type="number" id="cg-sec-${grpKey}" min="0" max="59" value="${cfg.sec ?? 0}"
-                                        onchange="updateCounterGroupDuration('${grpKey}')"
-                                        class="w-9 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
+                                        oninput="updateCounterGroupDuration('${grpKey}')"
+                                        class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white focus:outline-none">
                                     <span class="text-zinc-400">秒</span>
                                 </div>
                                 <div class="flex items-center gap-1 font-sans">
                                     <button type="button" onclick="toggleCounterGroupTimer('${grpKey}')"
-                                        class="px-2 py-1 rounded font-medium transition ${
+                                        class="px-2.5 py-1 rounded font-medium transition ${
                                             st.running ? 'bg-zinc-800 hover:bg-zinc-700 text-amber-300' : 'bg-emerald-600 hover:bg-emerald-500 text-white'
                                         }">
                                         ${st.running ? '暫停' : '開始'}
                                     </button>
                                     <button type="button" onclick="resetCounterGroupTimer('${grpKey}')"
-                                        class="px-2 py-1 rounded border border-zinc-700 hover:border-zinc-500 text-zinc-200 transition">
+                                        class="px-2.5 py-1 rounded border border-zinc-700 hover:border-zinc-500 text-zinc-200 transition">
                                         重置
                                     </button>
                                 </div>
@@ -9658,7 +9836,7 @@ you can refill the form if you made mistake or need to update`
                     `;
                 }).join('');
 
-                bodyEl.innerHTML = `
+                renderedHtml = `
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
                         ${threeTimersHtml}
                     </div>
@@ -9666,6 +9844,19 @@ you can refill the form if you made mistake or need to update`
                         ${allCounterCardsHtml}
                     </div>
                 `;
+            }
+
+            if (bodyEl) bodyEl.innerHTML = renderedHtml;
+            if (standaloneEl) standaloneEl.innerHTML = renderedHtml;
+
+            if (focusedId) {
+                const targetInp = document.getElementById(focusedId);
+                if (targetInp && document.activeElement !== targetInp) {
+                    targetInp.focus();
+                    if (selStart !== null && selEnd !== null && typeof targetInp.setSelectionRange === 'function') {
+                        try { targetInp.setSelectionRange(selStart, selEnd); } catch {}
+                    }
+                }
             }
         }
 
@@ -9865,6 +10056,16 @@ you can refill the form if you made mistake or need to update`
 
         setInterval(() => {
             tickRallyMasterTimer();
+            const svsMasterEl = document.getElementById('svs-master-clock-display');
+            if (svsMasterEl && rallyTimerState?.all) {
+                svsMasterEl.textContent = formatMinSec(rallyTimerState.all.remainingMs);
+            }
+            ['1', '2', '3'].forEach(k => {
+                const el = document.getElementById(`svs-cg-clock-${k}`);
+                if (el && rallyTimerState?.counter?.[k]) {
+                    el.textContent = formatMinSec(rallyTimerState.counter[k].remainingMs);
+                }
+            });
             if (!state || !state.alliance || !Array.isArray(state.alliance.petBuffTimers)) return;
             state.alliance.petBuffTimers.forEach(t => {
                 if (!t.running) return;
@@ -10255,7 +10456,7 @@ you can refill the form if you made mistake or need to update`
         // =========================================================================
         // 10. TAB: 移民
         // =========================================================================
-        const MIGRATION_ALLIANCES = ['DRK', 'RGN', 'UCC', 'HAN', 'IBB'];
+        const MIGRATION_ALLIANCES = ['DRK', 'RGN', 'UCC', 'HAN', 'IBB', 'NWH'];
 
         function getActiveMigrationMonth() {
             if (!state.migration || !Array.isArray(state.migration.months) || !state.migration.months.length) {
@@ -10271,12 +10472,48 @@ you can refill the form if you made mistake or need to update`
 
         window.selectMigrationMonth = function(id) { state.migration.activeMonthId = id; persistState(); renderMigrationModule(); };
 
+        function extractMigrationOrderKey(labelStr) {
+            const ymKey = extractCycleYearMonthKey(labelStr);
+            const fullDateMatch = String(labelStr || '').match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (fullDateMatch) {
+                const y = parseInt(fullDateMatch[1], 10);
+                const mo = parseInt(fullDateMatch[2], 10);
+                const d = parseInt(fullDateMatch[3], 10);
+                return (y * 10000 + mo * 100 + d) * 10;
+            }
+            if (ymKey !== null) return ymKey * 1000;
+            return null;
+        }
+
+        function sortMigrationMonthsChronological() {
+            if (!state?.migration || !Array.isArray(state.migration.months)) return;
+            state.migration.months.sort((a, b) => {
+                const ka = extractMigrationOrderKey(a.label);
+                const kb = extractMigrationOrderKey(b.label);
+                if (ka !== null && kb !== null && ka !== kb) return ka - kb;
+                if (ka !== null && kb === null) return -1;
+                if (ka === null && kb !== null) return 1;
+                return String(a.label || '').localeCompare(String(b.label || ''), 'zh-Hant');
+            });
+        }
+
         window.addNextMigrationMonth = function() {
-            const now = new Date();
-            const nextDate = new Date(now.getFullYear(), now.getMonth() + state.migration.months.length, 1);
+            sortMigrationMonthsChronological();
+            let baseYear = new Date().getFullYear();
+            let baseMonth = new Date().getMonth() + 1;
+            const lastM = state.migration.months[state.migration.months.length - 1];
+            if (lastM && lastM.label) {
+                const match = String(lastM.label).match(/(\d{4})[-/](\d{1,2})/);
+                if (match) {
+                    baseYear = parseInt(match[1], 10);
+                    baseMonth = parseInt(match[2], 10);
+                }
+            }
+            const nextDate = new Date(baseYear, baseMonth, 1);
             const ym = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
             const newId = 'mig_' + Date.now();
             state.migration.months.push(createDefaultMigrationMonth(newId, `${ym} 月份移民`));
+            sortMigrationMonthsChronological();
             state.migration.activeMonthId = newId;
             recordChangeLog('移民', `新增移民月份「${ym} 月份移民」`);
             persistState();
@@ -10293,6 +10530,29 @@ you can refill the form if you made mistake or need to update`
             renderMigrationModule();
         };
 
+        window.renameMigrationAlliance = function() {
+            const m = getActiveMigrationMonth();
+            const oldKey = document.getElementById('mig-rename-from')?.value;
+            const newKey = (document.getElementById('mig-rename-to')?.value || '').trim();
+            if (!oldKey || !newKey || oldKey === newKey) {
+                showToast('請輸入不同的新聯盟分類名稱');
+                return;
+            }
+            const oldQuota = parseInt(m.allocations?.[oldKey]?.count || 0, 10) || 0;
+            const targetQuota = parseInt(m.allocations?.[newKey]?.count || 0, 10) || 0;
+            if (!m.allocations) m.allocations = {};
+            m.allocations[newKey] = { count: targetQuota + oldQuota };
+            delete m.allocations[oldKey];
+            (m.roster || []).forEach(r => {
+                if (r.alliance === oldKey) r.alliance = newKey;
+            });
+            document.getElementById('mig-rename-to').value = '';
+            recordChangeLog('移民', `[${m.label}] 聯盟分類改名：${oldKey} → ${newKey}`);
+            persistState();
+            renderMigrationModule();
+            showToast(`已將 ${oldKey} 改名為 ${newKey}`);
+        };
+                
         window.addMigrationRosterRow = function() {
             const m = getActiveMigrationMonth();
             const maxNo = m.roster.reduce((mx, r) => Math.max(mx, parseInt(r.no, 10) || 0), 0);
@@ -10385,9 +10645,24 @@ you can refill the form if you made mistake or need to update`
             const acceptedCount = m.roster.filter(r => r.status === '接受').length;
             const rejectedCount = m.roster.filter(r => r.status === '拒絕').length;
 
+            if (!m.allocations || typeof m.allocations !== 'object') {
+              m.allocations = {};
+              MIGRATION_ALLIANCES.forEach(al => { m.allocations[al] = { count: 0 }; });
+            }
+            const activeAllianceKeys = Object.keys(m.allocations);
+
+            const renameFromSel = document.getElementById('mig-rename-from');
+            if (renameFromSel) {
+                const prevRenameFrom = renameFromSel.value;
+                renameFromSel.innerHTML = activeAllianceKeys.map(al =>
+                    `<option value="${esc(al)}" ${prevRenameFrom === al ? 'selected' : ''}>${esc(al)}</option>`
+                ).join('');
+            }
+    
             let plannedInviteTotal = 0;
-            const perAllianceActual = { DRK: 0, RGN: 0, UCC: 0, HAN: 0, IBB: 0 };
-            MIGRATION_ALLIANCES.forEach(al => {
+            const perAllianceActual = {};
+            activeAllianceKeys.forEach(al => {
+                perAllianceActual[al] = 0;
                 plannedInviteTotal += parseInt(m.allocations?.[al]?.count || 0, 10) || 0;
             });
             // 「特邀」獨立計算於特邀人數，不計入各聯盟普邀名額分配
@@ -10433,34 +10708,43 @@ you can refill the form if you made mistake or need to update`
 
             const alliancesGrid = document.getElementById('mig-alliances-grid');
             if (alliancesGrid) {
-                const badgeColors = {
-                    DRK: 'bg-purple-950/60 border-purple-800/60 text-purple-300',
-                    RGN: 'bg-sky-950/60 border-sky-800/60 text-sky-300',
-                    UCC: 'bg-emerald-950/60 border-emerald-800/60 text-emerald-300',
-                    HAN: 'bg-amber-950/60 border-amber-800/60 text-amber-300',
-                    IBB: 'bg-rose-950/60 border-rose-800/60 text-rose-300'
-                };
-                alliancesGrid.innerHTML = MIGRATION_ALLIANCES.map(al => {
-                    const quota = parseInt(m.allocations?.[al]?.count || 0, 10) || 0;
-                    const actual = perAllianceActual[al] || 0;
-                    return `
-                        <div class="bg-zinc-950/80 border border-zinc-800 rounded-lg p-2 flex items-center justify-between gap-1.5">
-                            <div>
-                                <span class="px-1.5 py-0.5 rounded border font-mono font-semibold text-[11px] ${badgeColors[al]}">${al}</span>
-                                <div class="font-mono text-[10px] text-zinc-400 mt-1">已填: <strong class="${actual > quota ? 'text-rose-400' : 'text-zinc-200'}">${actual}</strong> / ${quota}</div>
-                            </div>
-                            <div class="text-right">
-                                <div class="text-[10px] text-zinc-500 mb-0.5">配額</div>
-                                <input type="number" min="0" max="35" value="${quota}"
-                                    onchange="updateMigrationAllianceQuota('${al}', this.value)"
-                                    class="w-12 text-center bg-zinc-900 border border-zinc-700 focus:border-blue-500 rounded px-1 py-0.5 font-mono text-white font-semibold focus:outline-none">
-                            </div>
+            const badgeColors = {
+                DRK: 'bg-purple-950/60 border-purple-800/60 text-purple-300',
+                RGN: 'bg-sky-950/60 border-sky-800/60 text-sky-300',
+                UCC: 'bg-emerald-950/60 border-emerald-800/60 text-emerald-300',
+                HAN: 'bg-amber-950/60 border-amber-800/60 text-amber-300',
+                IBB: 'bg-rose-950/60 border-rose-800/60 text-rose-300',
+                NWH: 'bg-cyan-950/60 border-cyan-800/60 text-cyan-300'
+            };
+            alliancesGrid.innerHTML = activeAllianceKeys.map(al => {
+                const quota = parseInt(m.allocations?.[al]?.count || 0, 10) || 0;
+                const actual = perAllianceActual[al] || 0;
+                const badgeCls = badgeColors[al] || 'bg-indigo-950/60 border-indigo-800/60 text-indigo-300';
+                return `
+                    <div class="flex-1 min-w-[120px] bg-zinc-950/80 border border-zinc-800 rounded-lg p-2 flex items-center justify-between gap-1.5">
+                        <div>
+                            <span class="px-1.5 py-0.5 rounded border font-mono font-semibold text-[11px] ${badgeCls}">${esc(al)}</span>
+                            <div class="font-mono text-[10px] text-zinc-400 mt-1">已填: <strong class="${actual > quota ? 'text-rose-400' : 'text-zinc-200'}">${actual}</strong> / ${quota}</div>
                         </div>
-                    `;
-                }).join('');
+                        <div class="text-right">
+                            <div class="text-[10px] text-zinc-500 mb-0.5">配額</div>
+                            <input type="number" min="0" max="35" value="${quota}"
+                                onchange="updateMigrationAllianceQuota('${esc(al)}', this.value)"
+                                class="w-12 text-center bg-zinc-900 border border-zinc-700 focus:border-blue-500 rounded px-1 py-0.5 font-mono text-white font-semibold focus:outline-none">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+            const filterAlSel = document.getElementById('mig-filter-alliance');
+            if (filterAlSel) {
+                const prevFilterAl = filterAlSel.value || 'all';
+                const filterOpts = ['all', ...activeAllianceKeys, '自由'];
+                filterAlSel.innerHTML = filterOpts.map(al =>
+                    `<option value="${esc(al)}" ${prevFilterAl === al ? 'selected' : ''}>${al === 'all' ? '全部聯盟' : esc(al)}</option>`
+                ).join('');
             }
-
-            const filterAl = document.getElementById('mig-filter-alliance')?.value || 'all';
+            const filterAl = filterAlSel?.value || 'all';
             const filterInv = document.getElementById('mig-filter-invite')?.value || 'all';
             const filterSt = document.getElementById('mig-filter-status')?.value || 'all';
 
@@ -10480,7 +10764,7 @@ you can refill the form if you made mistake or need to update`
                 if (!filteredRows.length) {
                     tbody.innerHTML = `<tr><td colspan="11" class="py-5 text-center text-zinc-600">尚無符合條件的移民名單，點擊右上角「+ 新增移民人員」開始建立。</td></tr>`;
                 } else {
-                    const allianceOptsList = ['未記錄', 'DRK', 'RGN', 'UCC', 'HAN', 'IBB', '自由'];
+                    const allianceOptsList = ['未記錄', ...activeAllianceKeys, '自由'];
                     const inviteOptsList = ['普邀', '特邀', '自由'];
                     const statusOptsList = ['待確認', '接受', '拒絕'];
 
@@ -13878,9 +14162,98 @@ you can refill the form if you made mistake or need to update`
             showToast('已刪除 SvS 記錄');
         };
 
+        function renderSvsRallySyncSection() {
+            ensureRallyEditorState();
+            const sec = document.getElementById('svs-sync-rally-section');
+            if (!sec) return;
+            const g = state.alliance.rallyGlobal;
+            const mode = g.countdownMode === 'counter' ? 'counter' : 'all';
+            const now = Date.now();
+            const cars = state.alliance.rallyCars;
+        
+            const modeBtnsHtml = `
+                <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1 text-xs">
+                    <button type="button" onclick="updateRallyCountdownMode('all')"
+                        class="px-3 py-1 rounded-md font-semibold transition ${mode === 'all' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-white'}">全部</button>
+                    <button type="button" onclick="updateRallyCountdownMode('counter')"
+                        class="px-3 py-1 rounded-md font-semibold transition ${mode === 'counter' ? 'bg-rose-600 text-white' : 'text-zinc-400 hover:text-white'}">反集結</button>
+                </div>
+            `;
+        
+            let timerAndCarsHtml = '';
+            if (mode === 'all') {
+                const st = rallyTimerState.all;
+                const cardsHtml = cars.map((car, idx) => buildSyncCarCardHtml(car, idx, st, now, false)).join('');
+                timerAndCarsHtml = `
+                    <div class="flex flex-wrap items-center justify-between gap-3 bg-zinc-950/80 border border-zinc-800 rounded-xl p-3">
+                        <div class="flex items-center gap-1.5 font-mono text-xs">
+                            <span class="text-zinc-400 font-sans">全部倒數：</span>
+                            <input type="number" min="0" max="99" value="${g.masterMin ?? 1}"
+                                onchange="state.alliance.rallyGlobal.masterMin=Math.max(0,parseInt(this.value,10)||0);persistState();if(!rallyTimerState.all.running)resetRallyMasterTimer();"
+                                class="w-11 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white">
+                            <span class="text-zinc-400">分</span>
+                            <input type="number" min="0" max="59" value="${g.masterSec ?? 0}"
+                                onchange="state.alliance.rallyGlobal.masterSec=Math.max(0,Math.min(59,parseInt(this.value,10)||0));persistState();if(!rallyTimerState.all.running)resetRallyMasterTimer();"
+                                class="w-11 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white">
+                            <span class="text-zinc-400">秒</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <div id="svs-master-clock-display" class="font-mono text-3xl sm:text-4xl font-extrabold tracking-wider ${st.running ? 'text-emerald-300' : 'text-blue-300'}">${formatMinSec(st.remainingMs)}</div>
+                            <button type="button" onclick="toggleRallyMasterTimer()" class="px-3 py-1.5 rounded-lg text-xs font-medium ${st.running ? 'bg-zinc-800 text-amber-300' : 'bg-emerald-600 text-white'}">${st.running ? '暫停' : '開始'}</button>
+                            <button type="button" onclick="resetRallyMasterTimer()" class="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs text-zinc-200">重置</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">${cardsHtml}</div>
+                `;
+            } else {
+                const counterCars = cars.map((car, idx) => ({ car, idx })).filter(({ car }) => car.role === '反集結');
+                const threeHtml = ['1', '2', '3'].map(grpKey => {
+                    const cfg = g.counterTimers[grpKey] || { min: 1, sec: 0 };
+                    const st = rallyTimerState.counter[grpKey];
+                    return `
+                        <div class="bg-zinc-950/90 border ${st.running ? 'border-emerald-500/60' : 'border-zinc-800'} rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-rose-300 text-xs">反集結倒數 ${grpKey}</span>
+                                <span id="svs-cg-clock-${grpKey}" class="font-mono text-2xl sm:text-3xl font-extrabold ${st.running ? 'text-emerald-300' : 'text-blue-300'}">${formatMinSec(st.remainingMs)}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-1.5 font-mono text-xs">
+                                <div class="flex items-center gap-1">
+                                    <input type="number" min="0" max="99" value="${cfg.min ?? 1}"
+                                        onchange="state.alliance.rallyGlobal.counterTimers['${grpKey}'].min=Math.max(0,parseInt(this.value,10)||0);persistState();if(!rallyTimerState.counter['${grpKey}'].running)resetCounterGroupTimer('${grpKey}');"
+                                        class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white">
+                                    <span class="text-zinc-400">分</span>
+                                    <input type="number" min="0" max="59" value="${cfg.sec ?? 0}"
+                                        onchange="state.alliance.rallyGlobal.counterTimers['${grpKey}'].sec=Math.max(0,Math.min(59,parseInt(this.value,10)||0));persistState();if(!rallyTimerState.counter['${grpKey}'].running)resetCounterGroupTimer('${grpKey}');"
+                                        class="w-10 text-center bg-zinc-900 border border-zinc-700 rounded px-1 py-0.5 text-white">
+                                    <span class="text-zinc-400">秒</span>
+                                </div>
+                                <div class="flex items-center gap-1 font-sans">
+                                    <button type="button" onclick="toggleCounterGroupTimer('${grpKey}')" class="px-2.5 py-1 rounded text-xs font-medium ${st.running ? 'bg-zinc-800 text-amber-300' : 'bg-emerald-600 text-white'}">${st.running ? '暫停' : '開始'}</button>
+                                    <button type="button" onclick="resetCounterGroupTimer('${grpKey}')" class="px-2.5 py-1 rounded border border-zinc-700 text-xs text-zinc-200">重置</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                const cCardsHtml = counterCars.length
+                    ? counterCars.map(({ car, idx }) => buildSyncCarCardHtml(car, idx, rallyTimerState.counter[String(car.counterGroup || '1')], now, true)).join('')
+                    : `<div class="col-span-full text-zinc-500 text-center py-3 border border-dashed border-zinc-800 rounded-lg text-xs">目前尚無「反集結」車頭</div>`;
+                timerAndCarsHtml = `<div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">${threeHtml}</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">${cCardsHtml}</div>`;
+            }
+        
+            sec.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                    <span class="text-sm font-semibold text-white">集結倒數計時與車隊同步</span>
+                    ${modeBtnsHtml}
+                </div>
+                <div class="space-y-3">${timerAndCarsHtml}</div>
+            `;
+        }
+        
         function renderSvsModule() {
             const records = state.svs?.records || [];
             autoSortSvsBySeasonDesc();
+            renderSvsRallySyncSection();
 
             let prepW = 0, prepL = 0, battleW = 0, battleL = 0;
             let supremeCnt = 0, rulerCnt = 0, occupiedCnt = 0, warCnt = 0, civilCnt = 0;
@@ -15370,6 +15743,12 @@ you can refill the form if you made mistake or need to update`
                 desc: '觀看：名單/SvS/意願/車隊皆唯讀，兵種查詢可用；編輯：名單與SvS意願可改動（全體同步），SvS與車隊唯讀'
             },
             {
+                key: 'svs_rally',
+                label: '集結同步',
+                supportsMode: true,
+                desc: '觀看：僅可查看倒數與車子同步狀態；編輯：可切換模式、調整倒數時間與開集結秒數（全體同步）'
+            },
+            {
                 key: 'migration',
                 label: '每月移民名額與名單管理',
                 supportsMode: false,
@@ -15406,6 +15785,7 @@ you can refill the form if you made mistake or need to update`
                 growth: { visible: true, mode: 'edit' },
                 announcements: { visible: true, mode: 'view' },
                 roster: { visible: true, mode: 'view' },
+                svs_rally: { visible: true, mode: 'view' },
                 migration: { visible: false, mode: 'edit' },
                 events: { visible: true, mode: 'view' },
                 legion: { visible: true, mode: 'view' },
@@ -15441,6 +15821,7 @@ you can refill the form if you made mistake or need to update`
             const orderedTabs = [
                 { tabId: 'tab-announcements', key: 'announcements' },
                 { tabId: 'tab-roster', key: 'roster' },
+                { tabId: 'tab-svs-rally', key: 'svs_rally' },
                 { tabId: 'tab-growth', key: 'growth' },
                 { tabId: 'tab-events', key: 'events' },
                 { tabId: 'tab-legion', key: 'legion' },
@@ -15546,6 +15927,8 @@ you can refill the form if you made mistake or need to update`
             setContainerReadOnlyState(document.getElementById('roster-svs-view'), true); // SvS 一律不可改動只能觀看
             setContainerReadOnlyState(document.getElementById('roster-svs-willing'), !isRosterEdit, ['#svs-willing-search', '#svs-willing-filter']);
             setContainerReadOnlyState(document.getElementById('roster-rally-editor'), true); // 集結車隊編輯 一律不可動
+            const rallySyncPerm = getMemberPermission('svs_rally');
+            setContainerReadOnlyState(document.getElementById('tab-svs-rally'), rallySyncPerm.mode !== 'edit');
 
             // 4. 移民 (migration): 可見即可完整使用，無觀看/編輯區分
             setContainerReadOnlyState(document.getElementById('tab-migration'), false);
@@ -16267,6 +16650,7 @@ you can refill the form if you made mistake or need to update`
             renderSvsModule();
             renderMinistersModule();
             renderNotesModule();
+            if (typeof renderRallySyncCountdownUI === 'function') renderRallySyncCountdownUI();
             if (typeof applyRolePermissionsUI === 'function') applyRolePermissionsUI();
         }
 
