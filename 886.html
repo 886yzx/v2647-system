@@ -9696,8 +9696,8 @@ you can refill the form if you made mistake or need to update`
                 start: '開始',
                 reset: '重置',
                 leaderFallback: (idx) => `車頭 ${idx + 1}`,
-                launchLabel: '開集結：',
-                counterTimerPrefix: (grpKey) => grpKey === '1' ? '反集結倒數 1' : `反集結倒數 ${grpKey}`,
+                launchLabel: 'Rally time:',
+                counterTimerPrefix: (grpKey) => `反集結倒數 ${grpKey}`,
                 manageCars: (cnt) => `管 ${cnt} 車`,
                 noCounterCars: '目前尚無「反集結」角色的車頭，請在下方車隊將角色設為反集結'
             },
@@ -10070,7 +10070,6 @@ you can refill the form if you made mistake or need to update`
                 card.innerHTML = `
                     <div class="flex items-center justify-between gap-1.5">
                         <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                            // In renderPetBuffTimers():
                             <span class="px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-700/50 text-amber-300 font-semibold text-[11px] shrink-0">寵物增益 #${idx + 1}</span>
                             <input type="text" value="${esc(t.targetName || '')}" placeholder="備註"
                                 onchange="updatePetBuffTimerTarget('${t.id}', this.value)"
