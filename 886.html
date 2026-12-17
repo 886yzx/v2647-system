@@ -1440,6 +1440,16 @@
                                 <button type="button" id="svs-tab-mode-counter" onclick="updateRallyCountdownMode('counter')"
                                     class="px-3 py-1 rounded-md font-semibold transition text-zinc-400 hover:text-white">反集結</button>
                             </div>
+                            <div class="inline-flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1 text-xs">
+                                <button type="button" id="rally-voice-toggle-btn" onclick="toggleRallyVoice()"
+                                    class="px-1.5 py-0.5 rounded font-semibold bg-emerald-600 text-white transition">
+                                    🔊
+                                </button>
+                                <input type="range" id="rally-voice-volume" min="0" max="1" step="0.1" value="0.8"
+                                    oninput="updateRallyVoiceVolume(this.value)"
+                                    class="w-16 accent-emerald-500 cursor-pointer">
+                                <span id="rally-voice-vol-label" class="font-mono text-[10px] text-zinc-300 w-7 text-right">80%</span>
+                            </div>
                             <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1 font-mono">
                                 <button type="button" id="svs-lang-btn-cn" onclick="setSvsRallyLang('cn')"
                                     class="px-2.5 py-1 rounded-md font-semibold transition bg-emerald-600 text-white">CN</button>
@@ -9971,6 +9981,38 @@ you can refill the form if you made mistake or need to update`
             applyPetBuffVisibilityUI();
         }
 
+        let rallyVoiceEnabled = true;
+        let rallyVoiceVolume = 0.8;
+
+        window.toggleRallyVoice = function() {
+            rallyVoiceEnabled = !rallyVoiceEnabled;
+            const btn = document.getElementById('rally-voice-toggle-btn');
+            if (btn) {
+                btn.textContent = rallyVoiceEnabled ? '🔊' : '🔇';
+                btn.className = rallyVoiceEnabled
+                    ? 'px-1.5 py-0.5 rounded font-semibold bg-emerald-600 text-white transition'
+                    : 'px-1.5 py-0.5 rounded font-semibold bg-zinc-800 text-zinc-400 transition';
+            }
+            if (!rallyVoiceEnabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        };
+
+        window.updateRallyVoiceVolume = function(val) {
+            rallyVoiceVolume = Math.max(0, Math.min(1, parseFloat(val) || 0));
+            const lbl = document.getElementById('rally-voice-vol-label');
+            if (lbl) lbl.textContent = `${Math.round(rallyVoiceVolume * 100)}%`;
+        };
+
+        function speakRallyAlert(text) {
+            if (!rallyVoiceEnabled || rallyVoiceVolume <= 0 || !('speechSynthesis' in window)) return;
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.volume = rallyVoiceVolume;
+            utter.lang = svsRallyLang === 'en' ? 'en-US' : 'zh-TW';
+            utter.rate = 1.15;
+            window.speechSynthesis.speak(utter);
+        }
+
         function tickRallyMasterTimer() {
             const now = Date.now();
             let needsRender = false;
@@ -9982,6 +10024,13 @@ you can refill the form if you made mistake or need to update`
                 stAll.lastTickAt = now;
                 stAll.remainingMs = Math.max(0, stAll.remainingMs - dt);
 
+                // Final 5-4-3-2-1 voice countdown
+                const secLeft = Math.ceil(stAll.remainingMs / 1000);
+                if (secLeft <= 5 && secLeft > 0 && stAll.lastSpokenSec !== secLeft) {
+                    stAll.lastSpokenSec = secLeft;
+                    speakRallyAlert(String(secLeft));
+                }
+
                 state.alliance.rallyCars.forEach(car => {
                     const launchMs = getCarLaunchTotalMs(car);
                     if (!stAll.carRuntime[car.id]) {
@@ -9991,6 +10040,8 @@ you can refill the form if you made mistake or need to update`
                     if (!rt.triggered && stAll.remainingMs <= launchMs) {
                         rt.triggered = true;
                         rt.flashUntil = now + 2000;
+                        const leaderName = (car.leader || '').trim() || (svsRallyLang === 'en' ? 'Leader' : '車頭');
+                        speakRallyAlert(svsRallyLang === 'en' ? `${leaderName} rally now` : `${leaderName} 開集結`);
                     }
                 });
 
@@ -10007,6 +10058,13 @@ you can refill the form if you made mistake or need to update`
                 gst.lastTickAt = now;
                 gst.remainingMs = Math.max(0, gst.remainingMs - dt);
 
+                // Final 5-4-3-2-1 voice countdown
+                const secLeft = Math.ceil(gst.remainingMs / 1000);
+                if (secLeft <= 5 && secLeft > 0 && gst.lastSpokenSec !== secLeft) {
+                    gst.lastSpokenSec = secLeft;
+                    speakRallyAlert(String(secLeft));
+                }
+
                 state.alliance.rallyCars.forEach(car => {
                     if (car.role !== '反集結') return;
                     const carGrp = ['1', '2', '3'].includes(String(car.counterGroup)) ? String(car.counterGroup) : '1';
@@ -10019,6 +10077,8 @@ you can refill the form if you made mistake or need to update`
                     if (!rt.triggered && gst.remainingMs <= launchMs) {
                         rt.triggered = true;
                         rt.flashUntil = now + 2000;
+                        const leaderName = (car.leader || '').trim() || (svsRallyLang === 'en' ? 'Leader' : '車頭');
+                        speakRallyAlert(svsRallyLang === 'en' ? `${leaderName} rally now` : `${leaderName} 開集結`);
                     }
                 });
 
