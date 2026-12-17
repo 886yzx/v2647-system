@@ -1429,26 +1429,28 @@
                 <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
                         <h2 id="svs-rally-page-title" class="text-sm font-semibold text-white">集結倒數計時與車隊同步</h2>
-                        <div class="flex items-center gap-2 text-xs">
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
                             <button type="button" data-pet-toggle-btn="true" onclick="toggleRallyPetBuffVisibility()"
                                 class="px-2.5 py-1 rounded-md text-xs font-semibold transition bg-amber-600 text-white">
                                 顯示寵物：開
                             </button>
+                            <!-- 新增：語音開關與音量控制 -->
+                            <div class="inline-flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1" data-vm-allow="true">
+                                <button type="button" id="svs-voice-toggle-btn" onclick="toggleRallyVoice()" data-vm-allow="true"
+                                    class="px-2 py-0.5 rounded font-semibold transition bg-emerald-600 text-white whitespace-nowrap">
+                                    語音：開
+                                </button>
+                                <input type="range" id="svs-voice-volume" min="0" max="1" step="0.05" value="0.8" data-vm-allow="true"
+                                    oninput="updateRallyVoiceVolume(this.value)"
+                                    title="調整語音音量"
+                                    class="w-16 h-1.5 accent-emerald-500 cursor-pointer">
+                                <span id="svs-voice-volume-label" class="font-mono text-[10px] text-zinc-400 w-7 text-right">80%</span>
+                            </div>
                             <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1">
                                 <button type="button" id="svs-tab-mode-all" onclick="updateRallyCountdownMode('all')"
                                     class="px-3 py-1 rounded-md font-semibold transition bg-blue-600 text-white">全部</button>
                                 <button type="button" id="svs-tab-mode-counter" onclick="updateRallyCountdownMode('counter')"
                                     class="px-3 py-1 rounded-md font-semibold transition text-zinc-400 hover:text-white">反集結</button>
-                            </div>
-                            <div class="inline-flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1 text-xs">
-                                <button type="button" id="rally-voice-toggle-btn" onclick="toggleRallyVoice()"
-                                    class="px-1.5 py-0.5 rounded font-semibold bg-emerald-600 text-white transition">
-                                    🔊
-                                </button>
-                                <input type="range" id="rally-voice-volume" min="0" max="1" step="0.1" value="0.8"
-                                    oninput="updateRallyVoiceVolume(this.value)"
-                                    class="w-16 accent-emerald-500 cursor-pointer">
-                                <span id="rally-voice-vol-label" class="font-mono text-[10px] text-zinc-300 w-7 text-right">80%</span>
                             </div>
                             <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1 font-mono">
                                 <button type="button" id="svs-lang-btn-cn" onclick="setSvsRallyLang('cn')"
@@ -9488,6 +9490,98 @@ you can refill the form if you made mistake or need to update`
             }
         };
 
+        // =========================================================================
+        // 語音倒數報時設定 (僅儲存在個人瀏覽器，互不干擾)
+        // =========================================================================
+        const RALLY_VOICE_KEY = 'wos_rally_voice_cfg_v1';
+        let rallyVoiceCfg = { enabled: true, volume: 0.8 };
+        try {
+            const savedVoice = localStorage.getItem(RALLY_VOICE_KEY);
+            if (savedVoice) {
+                const parsed = JSON.parse(savedVoice);
+                rallyVoiceCfg.enabled = parsed.enabled !== false;
+                rallyVoiceCfg.volume = Math.max(0, Math.min(1, Number(parsed.volume ?? 0.8)));
+            }
+        } catch {}
+
+        let rallyLastSpokenSec = {
+            all: null,
+            counter: { '1': null, '2': null, '3': null }
+        };
+
+        function saveRallyVoiceCfg() {
+            try { localStorage.setItem(RALLY_VOICE_KEY, JSON.stringify(rallyVoiceCfg)); } catch {}
+        }
+
+        function applyRallyVoiceUI() {
+            const btn = document.getElementById('svs-voice-toggle-btn');
+            const slider = document.getElementById('svs-voice-volume');
+            const lbl = document.getElementById('svs-voice-volume-label');
+            const isEn = svsRallyLang === 'en';
+            if (btn) {
+                btn.textContent = rallyVoiceCfg.enabled
+                    ? (isEn ? 'Voice: ON' : '語音：開')
+                    : (isEn ? 'Voice: OFF' : '語音：關');
+                btn.className = rallyVoiceCfg.enabled
+                    ? 'px-2 py-0.5 rounded font-semibold transition bg-emerald-600 text-white whitespace-nowrap'
+                    : 'px-2 py-0.5 rounded font-semibold transition bg-zinc-800 text-zinc-400 hover:text-white whitespace-nowrap';
+            }
+            if (slider) slider.value = String(rallyVoiceCfg.volume);
+            if (lbl) lbl.textContent = `${Math.round(rallyVoiceCfg.volume * 100)}%`;
+        }
+
+        window.toggleRallyVoice = function() {
+            rallyVoiceCfg.enabled = !rallyVoiceCfg.enabled;
+            if (!rallyVoiceCfg.enabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            saveRallyVoiceCfg();
+            applyRallyVoiceUI();
+        };
+
+        window.updateRallyVoiceVolume = function(val) {
+            rallyVoiceCfg.volume = Math.max(0, Math.min(1, parseFloat(val) || 0));
+            saveRallyVoiceCfg();
+            applyRallyVoiceUI();
+        };
+
+        function speakRallyCountdownSec(sec, labelPrefix = '') {
+            if (!rallyVoiceCfg.enabled || rallyVoiceCfg.volume <= 0) return;
+            if (!('speechSynthesis' in window)) return;
+
+            const isEn = svsRallyLang === 'en';
+            let text = '';
+
+            if (sec <= 0) {
+                text = isEn
+                    ? (labelPrefix ? `${labelPrefix} zero` : 'Zero')
+                    : (labelPrefix ? `${labelPrefix} 時間到` : '零');
+            } else if (sec >= 60) {
+                const m = Math.floor(sec / 60);
+                const s = sec % 60;
+                if (isEn) {
+                    text = s === 0
+                        ? `${labelPrefix} ${m} ${m === 1 ? 'minute' : 'minutes'}`
+                        : `${labelPrefix} ${m} ${m === 1 ? 'minute' : 'minutes'} ${s} seconds`;
+                } else {
+                    text = s === 0
+                        ? `${labelPrefix} ${m} 分`
+                        : `${labelPrefix} ${m} 分 ${s} 秒`;
+                }
+            } else {
+                text = `${sec}`;
+            }
+
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text.trim());
+                utter.lang = isEn ? 'en-US' : 'zh-TW';
+                utter.volume = rallyVoiceCfg.volume;
+                utter.rate = isEn ? 1.15 : 1.25;
+                window.speechSynthesis.speak(utter);
+            } catch {}
+        }
+
         function getDurationMs(minVal, secVal) {
             const m = Math.max(0, parseInt(minVal, 10) || 0);
             const s = Math.max(0, parseInt(secVal, 10) || 0);
@@ -9625,6 +9719,7 @@ you can refill the form if you made mistake or need to update`
         window.resetRallyMasterTimer = function() {
             ensureRallyEditorState();
             rallyTimerState.all = createFreshSyncBucket(getRallyMasterTotalMs());
+            rallyLastSpokenSec.all = null;
             renderRallySyncCountdownUI();
         };
 
@@ -9649,6 +9744,7 @@ you can refill the form if you made mistake or need to update`
         window.resetCounterGroupTimer = function(grpKey) {
             ensureRallyEditorState();
             rallyTimerState.counter[grpKey] = createFreshSyncBucket(getCounterGroupTotalMs(grpKey));
+            rallyLastSpokenSec.counter[grpKey] = null;
             renderRallySyncCountdownUI();
         };
 
@@ -9734,6 +9830,9 @@ you can refill the form if you made mistake or need to update`
             renderRallySyncCountdownUI();
             if (typeof applyPetBuffVisibilityUI === 'function') {
                 applyPetBuffVisibilityUI();
+            }
+            if (typeof applyRallyVoiceUI === 'function') {
+                applyRallyVoiceUI();
             }
         };
 
@@ -9979,38 +10078,7 @@ you can refill the form if you made mistake or need to update`
                 }
             }
             applyPetBuffVisibilityUI();
-        }
-
-        let rallyVoiceEnabled = true;
-        let rallyVoiceVolume = 0.8;
-
-        window.toggleRallyVoice = function() {
-            rallyVoiceEnabled = !rallyVoiceEnabled;
-            const btn = document.getElementById('rally-voice-toggle-btn');
-            if (btn) {
-                btn.textContent = rallyVoiceEnabled ? '🔊' : '🔇';
-                btn.className = rallyVoiceEnabled
-                    ? 'px-1.5 py-0.5 rounded font-semibold bg-emerald-600 text-white transition'
-                    : 'px-1.5 py-0.5 rounded font-semibold bg-zinc-800 text-zinc-400 transition';
-            }
-            if (!rallyVoiceEnabled && 'speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-            }
-        };
-
-        window.updateRallyVoiceVolume = function(val) {
-            rallyVoiceVolume = Math.max(0, Math.min(1, parseFloat(val) || 0));
-            const lbl = document.getElementById('rally-voice-vol-label');
-            if (lbl) lbl.textContent = `${Math.round(rallyVoiceVolume * 100)}%`;
-        };
-
-        function speakRallyAlert(text) {
-            if (!rallyVoiceEnabled || rallyVoiceVolume <= 0 || !('speechSynthesis' in window)) return;
-            const utter = new SpeechSynthesisUtterance(text);
-            utter.volume = rallyVoiceVolume;
-            utter.lang = svsRallyLang === 'en' ? 'en-US' : 'zh-TW';
-            utter.rate = 1.15;
-            window.speechSynthesis.speak(utter);
+            applyRallyVoiceUI();
         }
 
         function tickRallyMasterTimer() {
@@ -10024,11 +10092,10 @@ you can refill the form if you made mistake or need to update`
                 stAll.lastTickAt = now;
                 stAll.remainingMs = Math.max(0, stAll.remainingMs - dt);
 
-                // Final 5-4-3-2-1 voice countdown
-                const secLeft = Math.ceil(stAll.remainingMs / 1000);
-                if (secLeft <= 5 && secLeft > 0 && stAll.lastSpokenSec !== secLeft) {
-                    stAll.lastSpokenSec = secLeft;
-                    speakRallyAlert(String(secLeft));
+                const secAll = Math.ceil(stAll.remainingMs / 1000);
+                if (rallyLastSpokenSec.all !== secAll) {
+                    rallyLastSpokenSec.all = secAll;
+                    speakRallyCountdownSec(secAll, '');
                 }
 
                 state.alliance.rallyCars.forEach(car => {
@@ -10040,13 +10107,12 @@ you can refill the form if you made mistake or need to update`
                     if (!rt.triggered && stAll.remainingMs <= launchMs) {
                         rt.triggered = true;
                         rt.flashUntil = now + 2000;
-                        const leaderName = (car.leader || '').trim() || (svsRallyLang === 'en' ? 'Leader' : '車頭');
-                        speakRallyAlert(svsRallyLang === 'en' ? `${leaderName} rally now` : `${leaderName} 開集結`);
                     }
                 });
 
                 if (stAll.remainingMs <= 0) {
                     rallyTimerState.all = createFreshSyncBucket(getRallyMasterTotalMs());
+                    rallyLastSpokenSec.all = null;
                 }
                 needsRender = true;
             }
@@ -10058,11 +10124,11 @@ you can refill the form if you made mistake or need to update`
                 gst.lastTickAt = now;
                 gst.remainingMs = Math.max(0, gst.remainingMs - dt);
 
-                // Final 5-4-3-2-1 voice countdown
-                const secLeft = Math.ceil(gst.remainingMs / 1000);
-                if (secLeft <= 5 && secLeft > 0 && gst.lastSpokenSec !== secLeft) {
-                    gst.lastSpokenSec = secLeft;
-                    speakRallyAlert(String(secLeft));
+                const secGrp = Math.ceil(gst.remainingMs / 1000);
+                if (rallyLastSpokenSec.counter[grpKey] !== secGrp) {
+                    rallyLastSpokenSec.counter[grpKey] = secGrp;
+                    const prefix = svsRallyLang === 'en' ? `Counter ${grpKey}` : `${grpKey}號`;
+                    speakRallyCountdownSec(secGrp, secGrp >= 60 ? prefix : '');
                 }
 
                 state.alliance.rallyCars.forEach(car => {
@@ -10077,13 +10143,12 @@ you can refill the form if you made mistake or need to update`
                     if (!rt.triggered && gst.remainingMs <= launchMs) {
                         rt.triggered = true;
                         rt.flashUntil = now + 2000;
-                        const leaderName = (car.leader || '').trim() || (svsRallyLang === 'en' ? 'Leader' : '車頭');
-                        speakRallyAlert(svsRallyLang === 'en' ? `${leaderName} rally now` : `${leaderName} 開集結`);
                     }
                 });
 
                 if (gst.remainingMs <= 0) {
                     rallyTimerState.counter[grpKey] = createFreshSyncBucket(getCounterGroupTotalMs(grpKey));
+                    rallyLastSpokenSec.counter[grpKey] = null;
                 }
                 needsRender = true;
             });
