@@ -1434,7 +1434,6 @@
                                 class="px-2.5 py-1 rounded-md text-xs font-semibold transition bg-amber-600 text-white">
                                 顯示寵物：開
                             </button>
-                            <!-- 新增：語音開關與音量控制 -->
                             <div class="inline-flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1" data-vm-allow="true">
                                 <button type="button" id="svs-voice-toggle-btn" onclick="toggleRallyVoice()" data-vm-allow="true"
                                     class="px-2 py-0.5 rounded font-semibold transition bg-emerald-600 text-white whitespace-nowrap">
@@ -1443,8 +1442,15 @@
                                 <input type="range" id="svs-voice-volume" min="0" max="1" step="0.05" value="0.8" data-vm-allow="true"
                                     oninput="updateRallyVoiceVolume(this.value)"
                                     title="調整語音音量"
-                                    class="w-16 h-1.5 accent-emerald-500 cursor-pointer">
+                                    class="w-14 h-1.5 accent-emerald-500 cursor-pointer">
                                 <span id="svs-voice-volume-label" class="font-mono text-[10px] text-zinc-400 w-7 text-right">80%</span>
+                                <span class="text-zinc-700">|</span>
+                                <span id="svs-voice-rate-title" class="text-[10px] text-zinc-400 whitespace-nowrap">語速</span>
+                                <input type="range" id="svs-voice-rate" min="0.8" max="2.5" step="0.1" value="1.5" data-vm-allow="true"
+                                    oninput="updateRallyVoiceRate(this.value)"
+                                    title="調整語音速度"
+                                    class="w-14 h-1.5 accent-sky-500 cursor-pointer">
+                                <span id="svs-voice-rate-label" class="font-mono text-[10px] text-sky-300 w-8 text-right">1.5x</span>
                             </div>
                             <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1">
                                 <button type="button" id="svs-tab-mode-all" onclick="updateRallyCountdownMode('all')"
@@ -9494,13 +9500,14 @@ you can refill the form if you made mistake or need to update`
         // 語音倒數報時設定 (僅儲存在個人瀏覽器，互不干擾)
         // =========================================================================
         const RALLY_VOICE_KEY = 'wos_rally_voice_cfg_v1';
-        let rallyVoiceCfg = { enabled: true, volume: 0.8 };
+        let rallyVoiceCfg = { enabled: true, volume: 0.8, rate: 1.5 };
         try {
             const savedVoice = localStorage.getItem(RALLY_VOICE_KEY);
             if (savedVoice) {
                 const parsed = JSON.parse(savedVoice);
                 rallyVoiceCfg.enabled = parsed.enabled !== false;
                 rallyVoiceCfg.volume = Math.max(0, Math.min(1, Number(parsed.volume ?? 0.8)));
+                rallyVoiceCfg.rate = Math.max(0.8, Math.min(2.5, Number(parsed.rate ?? 1.5)));
             }
         } catch {}
 
@@ -9517,6 +9524,9 @@ you can refill the form if you made mistake or need to update`
             const btn = document.getElementById('svs-voice-toggle-btn');
             const slider = document.getElementById('svs-voice-volume');
             const lbl = document.getElementById('svs-voice-volume-label');
+            const rateTitle = document.getElementById('svs-voice-rate-title');
+            const rateSlider = document.getElementById('svs-voice-rate');
+            const rateLbl = document.getElementById('svs-voice-rate-label');
             const isEn = svsRallyLang === 'en';
             if (btn) {
                 btn.textContent = rallyVoiceCfg.enabled
@@ -9528,6 +9538,9 @@ you can refill the form if you made mistake or need to update`
             }
             if (slider) slider.value = String(rallyVoiceCfg.volume);
             if (lbl) lbl.textContent = `${Math.round(rallyVoiceCfg.volume * 100)}%`;
+            if (rateTitle) rateTitle.textContent = isEn ? 'Speed' : '語速';
+            if (rateSlider) rateSlider.value = String(rallyVoiceCfg.rate);
+            if (rateLbl) rateLbl.textContent = `${Number(rallyVoiceCfg.rate).toFixed(1)}x`;
         }
 
         window.toggleRallyVoice = function() {
@@ -9545,39 +9558,27 @@ you can refill the form if you made mistake or need to update`
             applyRallyVoiceUI();
         };
 
-        function speakRallyCountdownSec(sec, labelPrefix = '') {
+        window.updateRallyVoiceRate = function(val) {
+            rallyVoiceCfg.rate = Math.max(0.8, Math.min(2.5, parseFloat(val) || 1.5));
+            saveRallyVoiceCfg();
+            applyRallyVoiceUI();
+        };
+
+        function speakRallyCountdownSec(sec) {
             if (!rallyVoiceCfg.enabled || rallyVoiceCfg.volume <= 0) return;
             if (!('speechSynthesis' in window)) return;
 
             const isEn = svsRallyLang === 'en';
-            let text = '';
-
-            if (sec <= 0) {
-                text = isEn
-                    ? (labelPrefix ? `${labelPrefix} zero` : 'Zero')
-                    : (labelPrefix ? `${labelPrefix} 時間到` : '零');
-            } else if (sec >= 60) {
-                const m = Math.floor(sec / 60);
-                const s = sec % 60;
-                if (isEn) {
-                    text = s === 0
-                        ? `${labelPrefix} ${m} ${m === 1 ? 'minute' : 'minutes'}`
-                        : `${labelPrefix} ${m} ${m === 1 ? 'minute' : 'minutes'} ${s} seconds`;
-                } else {
-                    text = s === 0
-                        ? `${labelPrefix} ${m} 分`
-                        : `${labelPrefix} ${m} 分 ${s} 秒`;
-                }
-            } else {
-                text = `${sec}`;
-            }
+            const text = sec <= 0 ? (isEn ? '0' : '零') : `${sec}`;
 
             try {
-                window.speechSynthesis.cancel();
-                const utter = new SpeechSynthesisUtterance(text.trim());
+                if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+                    window.speechSynthesis.cancel();
+                }
+                const utter = new SpeechSynthesisUtterance(text);
                 utter.lang = isEn ? 'en-US' : 'zh-TW';
                 utter.volume = rallyVoiceCfg.volume;
-                utter.rate = isEn ? 1.15 : 1.25;
+                utter.rate = rallyVoiceCfg.rate; // 直接套用網頁上調整的語速
                 window.speechSynthesis.speak(utter);
             } catch {}
         }
@@ -10127,8 +10128,7 @@ you can refill the form if you made mistake or need to update`
                 const secGrp = Math.ceil(gst.remainingMs / 1000);
                 if (rallyLastSpokenSec.counter[grpKey] !== secGrp) {
                     rallyLastSpokenSec.counter[grpKey] = secGrp;
-                    const prefix = svsRallyLang === 'en' ? `Counter ${grpKey}` : `${grpKey}號`;
-                    speakRallyCountdownSec(secGrp, secGrp >= 60 ? prefix : '');
+                    speakRallyCountdownSec(secGrp);
                 }
 
                 state.alliance.rallyCars.forEach(car => {
