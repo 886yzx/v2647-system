@@ -1387,11 +1387,11 @@
                                 <div class="flex flex-wrap items-center gap-2.5">
                                     <span class="text-xs font-semibold text-blue-300">集結倒數計時器</span>
                                     <div class="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1">
-                                        <button type="button" onclick="updateRallyCountdownMode('all')"
+                                        <button type="button" id="editor-mode-all" onclick="updateRallyCountdownMode('all')"
                                             class="px-3 py-1 rounded-md text-xs font-semibold transition bg-blue-600 text-white">
                                             全部
                                         </button>
-                                        <button type="button" onclick="updateRallyCountdownMode('counter')"
+                                        <button type="button" id="editor-mode-counter" onclick="updateRallyCountdownMode('counter')"
                                             class="px-3 py-1 rounded-md text-xs font-semibold transition text-zinc-400 hover:text-white">
                                             反集結
                                         </button>
@@ -9935,6 +9935,13 @@ you can refill the form if you made mistake or need to update`
                 tabBtnCounter.textContent = t.modeCounter;
                 tabBtnAll.className = `px-3 py-1 rounded-md font-semibold transition ${mode === 'all' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-white'}`;
                 tabBtnCounter.className = `px-3 py-1 rounded-md font-semibold transition ${mode === 'counter' ? 'bg-rose-600 text-white' : 'text-zinc-400 hover:text-white'}`;
+            }
+
+            const edBtnAll = document.getElementById('editor-mode-all');
+            const edBtnCounter = document.getElementById('editor-mode-counter');
+            if (edBtnAll && edBtnCounter) {
+                edBtnAll.className = `px-3 py-1 rounded-md text-xs font-semibold transition ${mode === 'all' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-white'}`;
+                edBtnCounter.className = `px-3 py-1 rounded-md text-xs font-semibold transition ${mode === 'counter' ? 'bg-rose-600 text-white' : 'text-zinc-400 hover:text-white'}`;
             }
 
             const langCnBtn = document.getElementById('svs-lang-btn-cn');
