@@ -1731,6 +1731,12 @@
                             <button onclick="addNextMonthCycle()" class="px-2.5 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium transition">
                                 + 新增下期日期
                             </button>
+                            <button type="button" onclick="addExtraSvsColumn()" class="px-2.5 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-medium transition">
+                                + 新增SvS
+                            </button>
+                            <button type="button" onclick="promptDeleteSvsColumn()" class="px-2.5 py-1.5 rounded border border-amber-500/40 bg-amber-950/25 hover:bg-amber-950/60 text-amber-300 transition">
+                                刪除SvS
+                            </button>
                             <button onclick="resetCurrentCycleChecks()" class="px-2.5 py-1.5 rounded border border-zinc-800 hover:border-amber-500/50 text-zinc-400 hover:text-amber-300 transition">
                                 清空本期
                             </button>
@@ -1851,7 +1857,7 @@
                                     <th class="sticky left-[193px] z-30 bg-zinc-900 py-2 px-2 font-normal text-right w-[74px] min-w-[74px] max-w-[74px]">實力(M)</th>
                                     <th class="sticky left-[267px] z-30 bg-zinc-900 py-2 px-2 font-normal text-right w-[68px] min-w-[68px] max-w-[68px] border-r border-zinc-700/80 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.6)]">戰力</th>
                                     <th class="py-2 px-2 font-normal text-center w-22">標記</th>
-                                    <th class="py-2 px-2 font-normal text-center min-w-[125px]">SvS (名次 / 分數)</th>
+                                    <th id="tracker-svs-anchor-th" class="hidden"></th>
                                     <th class="py-2 px-2 font-normal text-center min-w-[155px]">
                                         <div>名片 (名次 / 分數)</div>
                                         <input type="text" id="tracker-header-mpName" placeholder="輸入名片活動名字"
@@ -1940,7 +1946,7 @@
                                     <th class="sticky left-[157px] z-30 bg-zinc-900 py-2 px-2.5 font-normal text-right w-[74px] min-w-[74px] max-w-[74px]">實力(M)</th>
                                     <th class="sticky left-[231px] z-30 bg-zinc-900 py-2 px-2.5 font-normal text-right w-[68px] min-w-[68px] max-w-[68px] border-r border-zinc-700/80 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.6)]">戰力</th>
                                     <th class="py-2 px-2.5 font-normal text-center w-16">標記</th>
-                                    <th class="py-2 px-2.5 font-normal text-center min-w-[105px]">SvS</th>
+                                    <th id="disp-svs-anchor-th" class="hidden"></th>
                                     <th class="py-2 px-2.5 font-normal text-center min-w-[115px]" id="disp-th-mp">名片</th>
                                     <th class="py-2 px-2.5 font-normal text-center min-w-[165px]" id="disp-th-foundry1">兵工廠 1</th>
                                     <th class="py-2 px-2.5 font-normal text-center min-w-[165px]" id="disp-th-foundry2">兵工廠 2</th>
@@ -11110,6 +11116,102 @@ you can refill the form if you made mistake or need to update`
         // =========================================================================
         let trackerSelectedSlots = new Set();
 
+        function ensureCycleSvsCols(cycle) {
+            if (!cycle) return [];
+            if (!Array.isArray(cycle.svsCols) || cycle.svsCols.length === 0) {
+                cycle.svsCols = [{
+                    id: 'svs_1',
+                    label: 'SvS',
+                    date: cycle.svsDate || '',
+                    isDefault: true
+                }];
+            }
+            return cycle.svsCols;
+        }
+
+        window.addExtraSvsColumn = function() {
+            const c = state.alliance.trackerCycles.find(x => x.id === state.alliance.activeCycleId);
+            if (!c) return;
+            const cols = ensureCycleSvsCols(c);
+            const nextNum = cols.length + 1;
+            cols.push({
+                id: 'svs_' + Date.now(),
+                label: `SvS ${nextNum}`,
+                date: '',
+                isDefault: false
+            });
+            recordChangeLog('活動參與表', `[${c.label}] 新增欄位「SvS ${nextNum}」`);
+            persistState();
+            renderActivityTracker();
+            showToast(`已新增「SvS ${nextNum}」欄位`);
+        };
+
+        window.updateSvsColDate = function(colId, val) {
+            const c = state.alliance.trackerCycles.find(x => x.id === state.alliance.activeCycleId);
+            if (!c) return;
+            const cols = ensureCycleSvsCols(c);
+            const col = cols.find(x => x.id === colId);
+            if (!col) return;
+            col.date = val.trim();
+            if (col.isDefault) c.svsDate = col.date;
+            recordChangeLog('活動參與表', `[${c.label}] 修改「${col.label}」日期為「${col.date || '空'}」`);
+            persistState();
+            renderActivityTrackerDisplay();
+        };
+
+        window.promptDeleteSvsColumn = function() {
+            const c = state.alliance.trackerCycles.find(x => x.id === state.alliance.activeCycleId);
+            if (!c) return;
+            const cols = ensureCycleSvsCols(c);
+            if (cols.length <= 1) {
+                showToast('至少需保留 1 個 SvS 欄位');
+                return;
+            }
+            const listText = cols.map((col, idx) => `${idx + 1}. ${col.label}${col.date ? ' (' + col.date + ')' : ''}`).join('\n');
+            const input = prompt(`請輸入要刪除的 SvS 編號：\n${listText}`);
+            if (input === null) return;
+            const targetIdx = parseInt(input.trim(), 10) - 1;
+            if (Number.isNaN(targetIdx) || targetIdx < 0 || targetIdx >= cols.length) {
+                showToast('編號無效，取消刪除');
+                return;
+            }
+            const targetCol = cols[targetIdx];
+            openConfirm('刪除 SvS 欄位', `確定要刪除「${targetCol.label}${targetCol.date ? ' (' + targetCol.date + ')' : ''}」與該欄位的名次分數嗎？`, () => {
+                c.svsCols.splice(targetIdx, 1);
+                // 清除該欄位資料
+                Object.values(c.records || {}).forEach(rec => {
+                    if (rec.svsExtra && rec.svsExtra[targetCol.id]) {
+                        delete rec.svsExtra[targetCol.id];
+                    }
+                    if (targetCol.isDefault) {
+                        delete rec.svsRank;
+                        delete rec.svsScore;
+                    }
+                });
+                recordChangeLog('活動參與表', `[${c.label}] 刪除欄位「${targetCol.label}」`);
+                persistState();
+                renderActivityTracker();
+                showToast(`已刪除「${targetCol.label}」`);
+            });
+        };
+
+        window.updateTrackerSvsExtraField = function(slot, colId, subKey, val, isDefault) {
+            const c = state.alliance.trackerCycles.find(x => x.id === state.alliance.activeCycleId);
+            if (!c) return;
+            if (!c.records[slot]) c.records[slot] = {};
+            if (isDefault) {
+                c.records[slot][subKey === 'rank' ? 'svsRank' : 'svsScore'] = val;
+            } else {
+                if (!c.records[slot].svsExtra) c.records[slot].svsExtra = {};
+                if (!c.records[slot].svsExtra[colId]) c.records[slot].svsExtra[colId] = { rank: '', score: '' };
+                c.records[slot].svsExtra[colId][subKey] = val;
+            }
+            const mem = state.alliance.roster.find(x => x.slot === slot);
+            recordChangeLog('活動參與表', `[${c.label}] 修改「${mem ? mem.name : '#' + slot}」${colId} ${subKey === 'rank' ? '名次' : '分數'}為「${val || '空'}」`);
+            persistState();
+            renderActivityTrackerDisplay();
+        };
+        
         function getTrackerRoleField(actKey) {
             return `${actKey}Role`;
         }
@@ -11504,6 +11606,22 @@ you can refill the form if you made mistake or need to update`
             const activeCycle = state.alliance.trackerCycles.find(c => c.id === state.alliance.activeCycleId) || state.alliance.trackerCycles[0];
             if (!activeCycle) return;
             if (!activeCycle.records) activeCycle.records = {};
+            const svsCols = ensureCycleSvsCols(activeCycle);
+            const formAnchor = document.getElementById('tracker-svs-anchor-th');
+            if (formAnchor) {
+                document.querySelectorAll('.dynamic-form-svs-th').forEach(el => el.remove());
+                svsCols.forEach(col => {
+                    const th = document.createElement('th');
+                    th.className = 'dynamic-form-svs-th py-2 px-2 font-normal text-center min-w-[135px]';
+                    th.innerHTML = `
+                        <div>${esc(col.label)} (名次 / 分數)</div>
+                        <input type="text" value="${esc(col.date || '')}" placeholder="輸入日期"
+                            onchange="updateSvsColDate('${col.id}', this.value)"
+                            class="mt-1 w-24 text-center font-mono text-[10px] bg-zinc-950 border border-zinc-700 focus:border-blue-500 rounded px-1 py-0.5 text-sky-300 placeholder-zinc-500 focus:outline-none">
+                    `;
+                    formAnchor.parentNode.insertBefore(th, formAnchor);
+                });
+            }
             const labelInp = document.getElementById('tracker-cycle-label-input');
             if (labelInp) labelInp.value = activeCycle.label;
 
@@ -11633,17 +11751,23 @@ you can refill the form if you made mistake or need to update`
                             ${tagOpts(effectiveTag)}
                         </select>
                     </td>
-                    <td class="py-1.5 px-2">
-                        <div class="flex items-center justify-center gap-1 font-mono">
-                            <input type="text" value="${esc(rec.svsRank || '')}" placeholder="名次"
-                                onchange="updateTrackerField(${m.slot}, 'svsRank', this.value)"
-                                class="w-11 text-center bg-zinc-900 border border-zinc-800 rounded px-1 py-0.5 text-amber-300 focus:outline-none">
-                            <span class="text-zinc-600">/</span>
-                            <input type="text" value="${esc(rec.svsScore || '')}" placeholder="分數"
-                                onchange="updateTrackerField(${m.slot}, 'svsScore', this.value)"
-                                class="w-16 text-right bg-zinc-900 border border-zinc-800 rounded px-1 py-0.5 text-zinc-200 focus:outline-none">
-                        </div>
-                    </td>
+                    ${svsCols.map(col => {
+                        const rVal = col.isDefault ? (rec.svsRank || '') : ((rec.svsExtra && rec.svsExtra[col.id]?.rank) || '');
+                        const sVal = col.isDefault ? (rec.svsScore || '') : ((rec.svsExtra && rec.svsExtra[col.id]?.score) || '');
+                        return `
+                            <td class="py-1.5 px-2">
+                                <div class="flex items-center justify-center gap-1 font-mono">
+                                    <input type="text" value="${esc(rVal)}" placeholder="名次"
+                                        onchange="updateTrackerSvsExtraField(${m.slot}, '${col.id}', 'rank', this.value, ${!!col.isDefault})"
+                                        class="w-11 text-center bg-zinc-900 border border-zinc-800 rounded px-1 py-0.5 text-amber-300 focus:outline-none">
+                                    <span class="text-zinc-600">/</span>
+                                    <input type="text" value="${esc(sVal)}" placeholder="分數"
+                                        onchange="updateTrackerSvsExtraField(${m.slot}, '${col.id}', 'score', this.value, ${!!col.isDefault})"
+                                        class="w-16 text-right bg-zinc-900 border border-zinc-800 rounded px-1 py-0.5 text-zinc-200 focus:outline-none">
+                                </div>
+                            </td>
+                        `;
+                    }).join('')}
                     <td class="py-1.5 px-2">
                         <div class="flex items-center justify-center gap-1 font-mono">
                             <input type="text" value="${esc(rec.mpRank || '')}" placeholder="名次"
@@ -11694,6 +11818,19 @@ you can refill the form if you made mistake or need to update`
                     ? `<div>${baseTitle}</div><div class="text-[10px] font-mono text-sky-300 mt-0.5">${esc(subVal)}</div>`
                     : baseTitle;
             };
+            const svsCols = ensureCycleSvsCols(activeCycle);
+            const dispAnchor = document.getElementById('disp-svs-anchor-th');
+            if (dispAnchor) {
+                document.querySelectorAll('.dynamic-disp-svs-th').forEach(el => el.remove());
+                svsCols.forEach(col => {
+                    const th = document.createElement('th');
+                    th.className = 'dynamic-disp-svs-th py-2 px-2.5 font-normal text-center min-w-[105px]';
+                    th.innerHTML = col.date
+                        ? `<div>${esc(col.label)}</div><div class="text-[10px] font-mono text-sky-300 mt-0.5">${esc(col.date)}</div>`
+                        : esc(col.label);
+                    dispAnchor.parentNode.insertBefore(th, dispAnchor);
+                });
+            }
             setDispHeader('disp-th-mp', '名片', activeCycle.mpName || '');
             setDispHeader('disp-th-foundry1', '兵工廠 1', activeCycle.foundry1Date || '');
             setDispHeader('disp-th-foundry2', '兵工廠 2', activeCycle.foundry2Date || '');
@@ -11797,7 +11934,12 @@ you can refill the form if you made mistake or need to update`
                     <td class="sticky left-[157px] z-20 ${stickyBgDisp} py-1.5 px-2.5 text-right font-mono text-zinc-300 w-[74px] min-w-[74px] max-w-[74px]">${m.power !== null && m.power !== undefined ? m.power : '-'}</td>
                     <td class="sticky left-[231px] z-20 ${stickyBgDisp} py-1.5 px-2.5 text-right font-mono text-blue-300 w-[68px] min-w-[68px] max-w-[68px] border-r border-zinc-700/80 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.6)]">${m.combat !== null && m.combat !== undefined ? m.combat : '-'}</td>
                     <td class="py-1.5 px-2.5 text-center">${tagHtml}</td>
-                    <td class="py-1.5 px-2.5 text-center font-mono text-zinc-200">${esc(svsText)}</td>
+                    ${svsCols.map(col => {
+                        const rVal = col.isDefault ? (rec.svsRank || '') : ((rec.svsExtra && rec.svsExtra[col.id]?.rank) || '');
+                        const sVal = col.isDefault ? (rec.svsScore || '') : ((rec.svsExtra && rec.svsExtra[col.id]?.score) || '');
+                        const txt = (rVal || sVal) ? `${rVal || '-'} / ${sVal || '-'}` : '-';
+                        return `<td class="py-1.5 px-2.5 text-center font-mono text-zinc-200">${esc(txt)}</td>`;
+                    }).join('')}
                     <td class="py-1.5 px-2.5 text-center font-mono text-zinc-200">${esc(mpText)}</td>
                     <td class="py-1.5 px-2.5 text-center">${renderDualBadge(pFoundry1)}</td>
                     <td class="py-1.5 px-2.5 text-center">${renderDualBadge(pFoundry2)}</td>
