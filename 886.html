@@ -1093,7 +1093,6 @@
 
                 <!-- SvS -->
                 <div id="roster-svs-view" class="roster-sub-panel hidden space-y-4">
-                    <div id="svs-sync-rally-section" class="bg-[#18181b] border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4"></div>
                     <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
                         <div class="flex flex-wrap items-center gap-2.5">
@@ -14531,7 +14530,6 @@ you can refill the form if you made mistake or need to update`
         function renderSvsModule() {
             const records = state.svs?.records || [];
             autoSortSvsBySeasonDesc();
-            renderSvsRallySyncSection();
 
             let prepW = 0, prepL = 0, battleW = 0, battleL = 0;
             let supremeCnt = 0, rulerCnt = 0, occupiedCnt = 0, warCnt = 0, civilCnt = 0;
