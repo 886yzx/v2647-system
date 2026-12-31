@@ -14392,7 +14392,7 @@ you can refill the form if you made mistake or need to update`
 
             const alliances = ensureClashAlliances(clashCfg);
             const autoBtn = document.getElementById('clash-auto-assign-btn');
-            if (autoBtn) autoBtn.textContent = `自動平衡分配 (${alliances.map(a => a.name).join(' / ')})`;
+            if (autoBtn) autoBtn.textContent = '自動平衡分配';
 
             const gridEl = document.getElementById('clash-alliances-grid');
             if (gridEl) {
