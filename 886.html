@@ -1778,7 +1778,7 @@
                                 套用大作戰名單
                             </button>
                         </div>
-                        <span class="text-[11px] text-zinc-400">依所選大作戰日期的 777 / 888 分配名單自動填入「大作戰」欄位（未分配者預設 RGN）</span>
+                        <span class="text-[11px] text-zinc-400">依所選大作戰日期的各聯盟分配名單自動填入「大作戰」欄位（未分配者預設 RGN）</span>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-3 bg-zinc-900/60 border border-zinc-800 rounded-lg px-3 py-2 text-xs">
@@ -2025,7 +2025,7 @@
             <div id="tab-clash" class="main-tab-panel hidden space-y-4">
                 <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
                     <button onclick="switchClashSubTab('clash-roster-page')" data-clashtab="clash-roster-page" class="clash-sub-btn subtab-active px-3.5 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300 whitespace-nowrap transition">
-                        大作戰名單 (777 & 888)
+                        大作戰名單與分配
                     </button>
                     <button onclick="switchClashSubTab('clash-schedule-page')" data-clashtab="clash-schedule-page" class="clash-sub-btn px-3.5 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300 whitespace-nowrap transition">
                         大作戰換盟計劃表
@@ -2052,9 +2052,12 @@
                                     移除日期
                                 </button>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="autoAssignClashAlliances()" class="text-xs px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium transition">
-                                    自動平衡分配 (777 / 888)
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="addClashAlliance()" class="text-xs px-3 py-1.5 rounded bg-purple-600 hover:bg-purple-500 text-white font-medium transition">
+                                    + 新增聯盟
+                                </button>
+                                <button id="clash-auto-assign-btn" onclick="autoAssignClashAlliances()" class="text-xs px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium transition">
+                                    自動平衡分配
                                 </button>
                                 <button type="button" onclick="clearClashAssignments()" class="text-xs px-3 py-1.5 rounded border border-amber-500/40 bg-amber-950/30 hover:bg-amber-950/60 text-amber-300 font-medium transition">
                                     清空分配
@@ -2086,24 +2089,7 @@
                             <div id="clash-willing-box" class="min-h-[68px] bg-zinc-950/90 border border-dashed border-zinc-700 rounded-lg p-2.5 flex flex-wrap gap-1.5"></div>
                         </div>
 
-                        <!-- 777 & 888 Balanced Columns -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="bg-zinc-900/60 border border-zinc-800 rounded-lg p-3.5 space-y-2.5 text-xs">
-                                <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
-                                    <span class="font-semibold text-amber-300 text-sm">777</span>
-                                    <span id="clash-total-777" class="font-mono text-[11px] text-zinc-300">總實力: 0M · 總戰力: 0</span>
-                                </div>
-                                <div id="clash-list-777" class="space-y-1.5"></div>
-                            </div>
-
-                            <div class="bg-zinc-900/60 border border-zinc-800 rounded-lg p-3.5 space-y-2.5 text-xs">
-                                <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
-                                    <span class="font-semibold text-emerald-300 text-sm">888</span>
-                                    <span id="clash-total-888" class="font-mono text-[11px] text-zinc-300">總實力: 0M · 總戰力: 0</span>
-                                </div>
-                                <div id="clash-list-888" class="space-y-1.5"></div>
-                            </div>
-                        </div>
+                        <div id="clash-alliances-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
                     </div>
 
                     <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-4 space-y-3">
@@ -8878,15 +8864,17 @@ you can refill the form if you made mistake or need to update`
 
             // 如果名字修改，同步更新大作戰名單中舊名字與獵熊車頭名字
             if (field === 'name' && oldName && val && oldName !== val) {
-                (state.legion.clash.members777 || []).forEach((nm, i) => {
-                    if (nm === oldName) state.legion.clash.members777[i] = val;
-                });
-                (state.legion.clash.members888 || []).forEach((nm, i) => {
-                    if (nm === oldName) state.legion.clash.members888[i] = val;
+                ensureClashAlliances(state.legion.clash).forEach(al => {
+                    (al.members || []).forEach((nm, i) => {
+                        if (nm === oldName) al.members[i] = val;
+                    });
                 });
                 Object.values(state.legion.clash.dateRecords || {}).forEach(rec => {
-                    (rec.members777 || []).forEach((nm, i) => { if (nm === oldName) rec.members777[i] = val; });
-                    (rec.members888 || []).forEach((nm, i) => { if (nm === oldName) rec.members888[i] = val; });
+                    ensureClashAlliances(rec).forEach(al => {
+                        (al.members || []).forEach((nm, i) => {
+                            if (nm === oldName) al.members[i] = val;
+                        });
+                    });
                 });
                 (state.bearHunt.accounts || []).forEach(bAcc => {
                     (bAcc.squads || []).forEach(sq => {
@@ -11330,28 +11318,29 @@ you can refill the form if you made mistake or need to update`
                 return;
             }
 
+            const alliances = ensureClashAlliances(rec);
             const nameToAlliance = {};
-            (rec.members777 || []).forEach(nm => {
-                if (nm && nm.trim()) nameToAlliance[nm.trim().toLowerCase()] = '777';
+            const counts = {};
+            alliances.forEach(al => {
+                counts[al.name] = 0;
+                (al.members || []).forEach(nm => {
+                    if (nm && nm.trim()) nameToAlliance[nm.trim().toLowerCase()] = al.name;
+                });
             });
-            (rec.members888 || []).forEach(nm => {
-                if (nm && nm.trim()) nameToAlliance[nm.trim().toLowerCase()] = '888';
-            });
-
-            let assigned777 = 0, assigned888 = 0;
+            
             (state.alliance.roster || []).forEach(m => {
                 if (!m || !m.name || !m.name.trim()) return;
                 if (!cycle.records[m.slot]) cycle.records[m.slot] = {};
                 const foundAlliance = nameToAlliance[m.name.trim().toLowerCase()] || 'RGN';
                 cycle.records[m.slot].clashAlliance = foundAlliance;
-                if (foundAlliance === '777') assigned777++;
-                else if (foundAlliance === '888') assigned888++;
+                if (counts[foundAlliance] !== undefined) counts[foundAlliance]++;
             });
-
-            recordChangeLog('活動參與表', `套用大作戰日期 ${formatClashDateShort(targetDt)} 至「${cycle.label}」（777: ${assigned777} 人、888: ${assigned888} 人，其餘 RGN）`);
+            
+            const summaryStr = alliances.map(al => `${al.name}: ${counts[al.name] || 0} 人`).join('、');
+            recordChangeLog('活動參與表', `套用大作戰日期 ${formatClashDateShort(targetDt)} 至「${cycle.label}」（${summaryStr}，其餘 RGN）`);
             persistState();
             renderActivityTracker();
-            showToast(`已套用大作戰 ${formatClashDateShort(targetDt)}（777: ${assigned777} 人 / 888: ${assigned888} 人）`);
+            showToast(`已套用大作戰 ${formatClashDateShort(targetDt)}（${summaryStr}）`);
         };
 
         function getBattlefieldSourceRevKey(srcVal) {
@@ -11686,8 +11675,10 @@ you can refill the form if you made mistake or need to update`
                 { v: '未參戰/替補', t: '未參戰/替補' }
             ].map(o => `<option value="${o.v}" ${cur === o.v ? 'selected' : ''}>${o.t}</option>`).join('');
 
-            const clashOpts = (cur) => ['RGN','rgn','777','888','BTK','HUG',''].map(a =>
-                `<option value="${a}" ${cur === a ? 'selected' : ''}>${a || '未記錄'}</option>`
+            const dynamicClashNames = ensureClashAlliances(state.legion.clash).map(a => a.name);
+            const allClashOpts = [...new Set(['RGN', 'rgn', ...dynamicClashNames, 'BTK', 'HUG', ''])];
+            const clashOpts = (cur) => allClashOpts.map(a =>
+                `<option value="${esc(a)}" ${cur === a ? 'selected' : ''}>${esc(a) || '未記錄'}</option>`
             ).join('');
 
             const tagOpts = (cur) => [
@@ -13976,6 +13967,25 @@ you can refill the form if you made mistake or need to update`
             }));
         }
 
+        function ensureClashAlliances(obj) {
+            if (!obj) return [];
+            if (!Array.isArray(obj.alliances)) {
+                const arr = [];
+                if (Array.isArray(obj.members777)) arr.push({ id: 'al_777', name: '777', members: [...obj.members777] });
+                if (Array.isArray(obj.members888)) arr.push({ id: 'al_888', name: '888', members: [...obj.members888] });
+                if (!arr.length) {
+                    arr.push({ id: 'al_777', name: '777', members: Array(10).fill('') });
+                    arr.push({ id: 'al_888', name: '888', members: Array(10).fill('') });
+                }
+                obj.alliances = arr;
+            }
+            obj.alliances.forEach(al => {
+                if (!Array.isArray(al.members)) al.members = Array(10).fill('');
+                while (al.members.length < 10) al.members.push('');
+            });
+            return obj.alliances;
+        }
+
         function getClashAllDatesList() {
             const clashCfg = state.legion.clash;
             const calClashDates = getCalendarDatesByKeywords(['大作戰', 'clash']);
@@ -13991,8 +14001,9 @@ you can refill the form if you made mistake or need to update`
             const rec = state.legion.clash.dateRecords[dateStr];
             if (rec) {
                 state.legion.clash.willingSlots = [...(rec.willingSlots || [])];
-                state.legion.clash.members777 = [...(rec.members777 || Array(10).fill(''))];
-                state.legion.clash.members888 = [...(rec.members888 || Array(10).fill(''))];
+                state.legion.clash.alliances = JSON.parse(JSON.stringify(ensureClashAlliances(rec)));
+            } else {
+                ensureClashAlliances(state.legion.clash);
             }
             const dtInp = document.getElementById('clash-new-date-input');
             if (dtInp) dtInp.value = dateStr;
@@ -14007,11 +14018,11 @@ you can refill the form if you made mistake or need to update`
             if (!Array.isArray(state.legion.clash.removedDates)) state.legion.clash.removedDates = [];
             state.legion.clash.removedDates = state.legion.clash.removedDates.filter(d => d !== dt);
             state.legion.clash.activeDate = dt;
+            const curAlliances = ensureClashAlliances(state.legion.clash);
             if (!state.legion.clash.dateRecords[dt]) {
                 state.legion.clash.dateRecords[dt] = {
                     willingSlots: [...(state.legion.clash.willingSlots || [])],
-                    members777: [...(state.legion.clash.members777 || Array(10).fill(''))],
-                    members888: [...(state.legion.clash.members888 || Array(10).fill(''))],
+                    alliances: JSON.parse(JSON.stringify(curAlliances)),
                     savedAt: ''
                 };
             }
@@ -14030,31 +14041,26 @@ you can refill the form if you made mistake or need to update`
             if (!newDt) { showToast('請先在日期框選擇新日期'); return; }
             if (oldDt === newDt) { showToast('新日期與目前日期相同'); return; }
 
+            const curAlliances = ensureClashAlliances(clashCfg);
             const existingRec = clashCfg.dateRecords[oldDt] || {
                 willingSlots: [...(clashCfg.willingSlots || [])],
-                members777: [...(clashCfg.members777 || Array(10).fill(''))],
-                members888: [...(clashCfg.members888 || Array(10).fill(''))],
+                alliances: JSON.parse(JSON.stringify(curAlliances)),
                 savedAt: ''
             };
             clashCfg.dateRecords[newDt] = {
                 willingSlots: [...(existingRec.willingSlots || [])],
-                members777: [...(existingRec.members777 || Array(10).fill(''))],
-                members888: [...(existingRec.members888 || Array(10).fill(''))],
+                alliances: JSON.parse(JSON.stringify(ensureClashAlliances(existingRec))),
                 savedAt: existingRec.savedAt || ''
             };
             delete clashCfg.dateRecords[oldDt];
 
             if (!Array.isArray(clashCfg.removedDates)) clashCfg.removedDates = [];
             clashCfg.removedDates = clashCfg.removedDates.filter(d => d !== newDt);
-            if (!clashCfg.removedDates.includes(oldDt)) {
-                clashCfg.removedDates.push(oldDt);
-            }
+            if (!clashCfg.removedDates.includes(oldDt)) clashCfg.removedDates.push(oldDt);
 
             (state.calendar?.tasks || []).forEach(t => {
                 const titleLower = (t.title || '').toLowerCase();
-                if ((titleLower.includes('大作戰') || titleLower.includes('clash')) && t.date === oldDt) {
-                    t.date = newDt;
-                }
+                if ((titleLower.includes('大作戰') || titleLower.includes('clash')) && t.date === oldDt) t.date = newDt;
             });
 
             clashCfg.activeDate = newDt;
@@ -14072,13 +14078,9 @@ you can refill the form if you made mistake or need to update`
             if (!targetDt) { showToast('目前沒有可移除的日期'); return; }
 
             openConfirm('移除大作戰日期', `確定要移除大作戰日期「${targetDt}」與其記錄嗎？`, () => {
-                if (clashCfg.dateRecords && clashCfg.dateRecords[targetDt]) {
-                    delete clashCfg.dateRecords[targetDt];
-                }
+                if (clashCfg.dateRecords && clashCfg.dateRecords[targetDt]) delete clashCfg.dateRecords[targetDt];
                 if (!Array.isArray(clashCfg.removedDates)) clashCfg.removedDates = [];
-                if (!clashCfg.removedDates.includes(targetDt)) {
-                    clashCfg.removedDates.push(targetDt);
-                }
+                if (!clashCfg.removedDates.includes(targetDt)) clashCfg.removedDates.push(targetDt);
 
                 const remainingDates = getClashAllDatesList().filter(d => d !== targetDt);
                 if (remainingDates.length > 0) {
@@ -14087,8 +14089,7 @@ you can refill the form if you made mistake or need to update`
                     const rec = clashCfg.dateRecords[nextDt];
                     if (rec) {
                         clashCfg.willingSlots = [...(rec.willingSlots || [])];
-                        clashCfg.members777 = [...(rec.members777 || Array(10).fill(''))];
-                        clashCfg.members888 = [...(rec.members888 || Array(10).fill(''))];
+                        clashCfg.alliances = JSON.parse(JSON.stringify(ensureClashAlliances(rec)));
                     }
                     const dtInp = document.getElementById('clash-new-date-input');
                     if (dtInp) dtInp.value = nextDt;
@@ -14132,71 +14133,112 @@ you can refill the form if you made mistake or need to update`
             renderClashModule();
         };
 
+        window.addClashAlliance = function() {
+            const alliances = ensureClashAlliances(state.legion.clash);
+            const name = prompt('請輸入新聯盟名稱：', `聯盟 ${alliances.length + 1}`);
+            if (name === null) return;
+            const trimmed = name.trim();
+            if (!trimmed) { showToast('聯盟名稱不可為空'); return; }
+            alliances.push({
+                id: 'al_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name: trimmed,
+                members: Array(10).fill('')
+            });
+            recordChangeLog('大作戰', `新增聯盟「${trimmed}」`);
+            persistState();
+            renderClashModule();
+            showToast(`已新增聯盟「${trimmed}」`);
+        };
+
+        window.renameClashAlliance = function(allianceId) {
+            const target = ensureClashAlliances(state.legion.clash).find(a => a.id === allianceId);
+            if (!target) return;
+            const nextName = prompt('修改聯盟名稱：', target.name);
+            if (nextName === null) return;
+            const trimmed = nextName.trim();
+            if (!trimmed || trimmed === target.name) return;
+            const oldName = target.name;
+            target.name = trimmed;
+            recordChangeLog('大作戰', `聯盟改名：「${oldName}」→「${trimmed}」`);
+            persistState();
+            renderClashModule();
+            showToast(`已將「${oldName}」改名為「${trimmed}」`);
+        };
+
+        window.removeClashAlliance = function(allianceId) {
+            const alliances = ensureClashAlliances(state.legion.clash);
+            if (alliances.length <= 1) { showToast('至少需保留 1 個聯盟'); return; }
+            const target = alliances.find(a => a.id === allianceId);
+            if (!target) return;
+            openConfirm('移除聯盟', `確定要移除聯盟「${target.name}」與該欄位的名單嗎？`, () => {
+                state.legion.clash.alliances = alliances.filter(a => a.id !== allianceId);
+                recordChangeLog('大作戰', `移除聯盟「${target.name}」`);
+                persistState();
+                renderClashModule();
+                showToast(`已移除聯盟「${target.name}」`);
+            });
+        };
+
         window.autoAssignClashAlliances = function() {
+            const alliances = ensureClashAlliances(state.legion.clash);
+            if (!alliances.length) { showToast('請先新增至少一個聯盟'); return; }
             const willingSet = new Set(state.legion.clash.willingSlots || []);
-            let pool = [];
-            if (willingSet.size > 0) {
-                pool = state.alliance.roster.filter(m => m.name && m.name.trim() !== '' && willingSet.has(m.slot));
-            } else {
-                pool = state.alliance.roster.filter(m => m.name && m.name.trim() !== '').slice(0, 20);
-            }
+            const pool = willingSet.size > 0
+                ? state.alliance.roster.filter(m => m.name && m.name.trim() !== '' && willingSet.has(m.slot))
+                : state.alliance.roster.filter(m => m.name && m.name.trim() !== '').slice(0, alliances.length * 10);
 
             pool.sort((a, b) => (parseFloat(b.power) || 0) - (parseFloat(a.power) || 0));
 
-            const m777 = [];
-            const m888 = [];
-            let p777 = 0;
-            let p888 = 0;
-
+            const buckets = alliances.map(() => ({ members: [], power: 0 }));
             pool.forEach(m => {
-                const pw = parseFloat(m.power) || 0;
-                if (p777 <= p888) {
-                    m777.push(m.name);
-                    p777 += pw;
-                } else {
-                    m888.push(m.name);
-                    p888 += pw;
+                let minIdx = 0;
+                for (let i = 1; i < buckets.length; i++) {
+                    if (buckets[i].power < buckets[minIdx].power) minIdx = i;
                 }
+                buckets[minIdx].members.push(m.name);
+                buckets[minIdx].power += parseFloat(m.power) || 0;
             });
 
-            while (m777.length < 10) m777.push('');
-            while (m888.length < 10) m888.push('');
+            alliances.forEach((al, idx) => {
+                const arr = buckets[idx].members;
+                while (arr.length < 10) arr.push('');
+                al.members = arr;
+            });
 
-            state.legion.clash.members777 = m777;
-            state.legion.clash.members888 = m888;
-            recordChangeLog('大作戰', `執行大作戰自動平衡分配 (777: ${p777.toFixed(1)}M / 888: ${p888.toFixed(1)}M)`);
+            const summaryStr = alliances.map((al, i) => `${al.name}: ${buckets[i].power.toFixed(1)}M`).join(' / ');
+            recordChangeLog('大作戰', `執行大作戰自動平衡分配 (${summaryStr})`);
             persistState();
             renderClashModule();
-            showToast(`已依實力平衡分配 (777: ${p777.toFixed(1)}M vs 888: ${p888.toFixed(1)}M)`);
+            showToast(`已依實力平衡分配 (${summaryStr})`);
         };
 
         window.saveClashSnapshot = function() {
-            recordChangeLog('大作戰', `儲存大作戰記錄 (${state.legion.clash.activeDate || '未指定日期'})`);
             const dt = state.legion.clash.activeDate || new Date().toISOString().slice(0, 10);
+            const alliances = ensureClashAlliances(state.legion.clash);
             state.legion.clash.dateRecords[dt] = {
                 willingSlots: [...(state.legion.clash.willingSlots || [])],
-                members777: [...(state.legion.clash.members777 || Array(10).fill(''))],
-                members888: [...(state.legion.clash.members888 || Array(10).fill(''))],
+                alliances: JSON.parse(JSON.stringify(alliances)),
                 savedAt: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
             };
+            recordChangeLog('大作戰', `儲存大作戰記錄 (${dt})`);
             persistState();
             renderClashModule();
             showToast(`已儲存 ${dt} 大作戰記錄`);
         };
 
         window.clearClashAssignments = function() {
-            openConfirm('清空大作戰分配', '確定要清空目前 777 與 888 的所有分配名單嗎？', () => {
-                state.legion.clash.members777 = Array(10).fill('');
-                state.legion.clash.members888 = Array(10).fill('');
+            const alliances = ensureClashAlliances(state.legion.clash);
+            const names = alliances.map(a => a.name).join('、');
+            openConfirm('清空大作戰分配', `確定要清空目前 ${names} 的所有分配名單嗎？`, () => {
+                alliances.forEach(al => { al.members = Array(10).fill(''); });
                 const dt = state.legion.clash.activeDate;
                 if (dt && state.legion.clash.dateRecords && state.legion.clash.dateRecords[dt]) {
-                    state.legion.clash.dateRecords[dt].members777 = Array(10).fill('');
-                    state.legion.clash.dateRecords[dt].members888 = Array(10).fill('');
+                    state.legion.clash.dateRecords[dt].alliances = JSON.parse(JSON.stringify(alliances));
                 }
-                recordChangeLog('大作戰', `清空 777 與 888 分配名單 (${dt || '目前期數'})`);
+                recordChangeLog('大作戰', `清空所有聯盟分配名單 (${dt || '目前期數'})`);
                 persistState();
                 renderClashModule();
-                showToast('已清空 777 與 888 分配');
+                showToast('已清空所有聯盟分配');
             });
         };
 
@@ -14213,32 +14255,33 @@ you can refill the form if you made mistake or need to update`
             renderClashModule();
         };
 
-        window.moveClashMember = function(allianceKey, idx, delta) {
-            const arr = allianceKey === '777' ? [...(state.legion.clash.members777 || Array(10).fill(''))] : [...(state.legion.clash.members888 || Array(10).fill(''))];
+        window.moveClashMember = function(allianceId, idx, delta) {
+            const al = ensureClashAlliances(state.legion.clash).find(a => a.id === allianceId);
+            if (!al) return;
             const targetIdx = idx + delta;
-            if (idx < 0 || targetIdx < 0 || idx >= arr.length || targetIdx >= arr.length) return;
-            const temp = arr[idx];
-            arr[idx] = arr[targetIdx];
-            arr[targetIdx] = temp;
-            if (allianceKey === '777') state.legion.clash.members777 = arr;
-            if (allianceKey === '888') state.legion.clash.members888 = arr;
-            recordChangeLog('大作戰', `調整 ${allianceKey} 名單第 ${idx + 1} 格${delta < 0 ? '上移' : '下移'}`);
+            if (idx < 0 || targetIdx < 0 || idx >= al.members.length || targetIdx >= al.members.length) return;
+            const temp = al.members[idx];
+            al.members[idx] = al.members[targetIdx];
+            al.members[targetIdx] = temp;
+            recordChangeLog('大作戰', `調整 ${al.name} 名單第 ${idx + 1} 格${delta < 0 ? '上移' : '下移'}`);
             persistState();
             renderClashModule();
         };
 
-        window.clearClashMemberSlot = function(allianceKey, idx) {
-            if (allianceKey === '777') state.legion.clash.members777[idx] = '';
-            if (allianceKey === '888') state.legion.clash.members888[idx] = '';
-            recordChangeLog('大作戰', `移除 ${allianceKey} 第 ${idx + 1} 格名單`);
+        window.clearClashMemberSlot = function(allianceId, idx) {
+            const al = ensureClashAlliances(state.legion.clash).find(a => a.id === allianceId);
+            if (!al) return;
+            al.members[idx] = '';
+            recordChangeLog('大作戰', `移除 ${al.name} 第 ${idx + 1} 格名單`);
             persistState();
             renderClashModule();
         };
 
-        window.updateClashMember = function(allianceKey, idx, val) {
-            if (allianceKey === '777') state.legion.clash.members777[idx] = val.trim();
-            if (allianceKey === '888') state.legion.clash.members888[idx] = val.trim();
-            recordChangeLog('大作戰', `修改 ${allianceKey} 第 ${idx + 1} 格名單為「${val.trim() || '空'}」`);
+        window.updateClashMember = function(allianceId, idx, val) {
+            const al = ensureClashAlliances(state.legion.clash).find(a => a.id === allianceId);
+            if (!al) return;
+            al.members[idx] = val.trim();
+            recordChangeLog('大作戰', `修改 ${al.name} 第 ${idx + 1} 格名單為「${val.trim() || '空'}」`);
             persistState();
             renderClashModule();
         };
@@ -14347,49 +14390,60 @@ you can refill the form if you made mistake or need to update`
                 willingSumEl.textContent = `${willingSet.size} 人 · 總實力 ${willingPowerSum.toFixed(1)}M`;
             }
 
-            const render10Slots = (containerId, totalId, key, list) => {
-                const box = document.getElementById(containerId);
-                if (!box) return;
-                box.innerHTML = '';
-                let sumPower = 0;
-                let sumCombat = 0;
+            const alliances = ensureClashAlliances(clashCfg);
+            const autoBtn = document.getElementById('clash-auto-assign-btn');
+            if (autoBtn) autoBtn.textContent = `自動平衡分配 (${alliances.map(a => a.name).join(' / ')})`;
 
-                for (let i = 0; i < 10; i++) {
-                    const name = list[i] || '';
-                    const found = state.alliance.roster.find(r => r.name && r.name.trim() === name.trim());
-                    if (found) {
-                        sumPower += parseFloat(found.power) || 0;
-                        sumCombat += parseFloat(found.combat) || 0;
-                    }
-                    const statTag = found
-                        ? `${found.power !== null ? found.power + 'M' : '-'} / ${found.combat !== null ? found.combat : '-'}`
-                        : '';
-                    const row = document.createElement('div');
-                    row.className = 'flex items-center gap-1';
-                    row.innerHTML = `
-                        <span class="w-5 font-mono text-zinc-400 font-semibold text-right shrink-0">${i + 1}.</span>
-                        <input type="text" list="member-datalist" value="${esc(name)}" placeholder="名字"
-                            onchange="updateClashMember('${key}', ${i}, this.value)"
-                            class="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 focus:border-blue-500 rounded px-2 py-1 text-zinc-200 focus:outline-none">
-                        <span class="w-20 text-right font-mono text-[10px] text-zinc-400 shrink-0">${statTag}</span>
-                        <button type="button" onclick="moveClashMember('${key}', ${i}, -1)" ${i === 0 ? 'disabled' : ''} title="上移"
-                            class="px-1 py-0.5 rounded bg-zinc-950 border border-zinc-800 hover:border-zinc-600 text-zinc-300 disabled:opacity-25 text-[10px] shrink-0">↑</button>
-                        <button type="button" onclick="moveClashMember('${key}', ${i}, 1)" ${i === 9 ? 'disabled' : ''} title="下移"
-                            class="px-1 py-0.5 rounded bg-zinc-950 border border-zinc-800 hover:border-zinc-600 text-zinc-300 disabled:opacity-25 text-[10px] shrink-0">↓</button>
-                        <button type="button" onclick="clearClashMemberSlot('${key}', ${i})" title="移除名字"
-                            class="px-1.5 py-0.5 rounded bg-zinc-950 border border-zinc-800 hover:border-rose-500/60 text-zinc-400 hover:text-rose-400 font-mono text-[10px] shrink-0">X</button>
+            const gridEl = document.getElementById('clash-alliances-grid');
+            if (gridEl) {
+                const titleColors = ['text-amber-300', 'text-emerald-300', 'text-sky-300', 'text-purple-300', 'text-rose-300', 'text-cyan-300'];
+                gridEl.innerHTML = alliances.map((al, aIdx) => {
+                    let sumPower = 0, sumCombat = 0;
+                    const rowsHtml = al.members.map((name, i) => {
+                        const found = state.alliance.roster.find(r => r.name && r.name.trim() === (name || '').trim());
+                        if (found) {
+                            sumPower += parseFloat(found.power) || 0;
+                            sumCombat += parseFloat(found.combat) || 0;
+                        }
+                        const statTag = found
+                            ? `${found.power !== null ? found.power + 'M' : '-'} / ${found.combat !== null ? found.combat : '-'}`
+                            : '';
+                        return `
+                            <div class="flex items-center gap-1">
+                                <span class="w-5 font-mono text-zinc-400 font-semibold text-right shrink-0">${i + 1}.</span>
+                                <input type="text" list="member-datalist" value="${esc(name || '')}" placeholder="名字"
+                                    onchange="updateClashMember('${esc(al.id)}', ${i}, this.value)"
+                                    class="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 focus:border-blue-500 rounded px-2 py-1 text-zinc-200 focus:outline-none">
+                                <span class="w-20 text-right font-mono text-[10px] text-zinc-400 shrink-0">${statTag}</span>
+                                <button type="button" onclick="moveClashMember('${esc(al.id)}', ${i}, -1)" ${i === 0 ? 'disabled' : ''} title="上移"
+                                    class="px-1 py-0.5 rounded bg-zinc-950 border border-zinc-800 hover:border-zinc-600 text-zinc-300 disabled:opacity-25 text-[10px] shrink-0">↑</button>
+                                <button type="button" onclick="moveClashMember('${esc(al.id)}', ${i}, 1)" ${i === al.members.length - 1 ? 'disabled' : ''} title="下移"
+                                    class="px-1 py-0.5 rounded bg-zinc-950 border border-zinc-800 hover:border-zinc-600 text-zinc-300 disabled:opacity-25 text-[10px] shrink-0">↓</button>
+                                <button type="button" onclick="clearClashMemberSlot('${esc(al.id)}', ${i})" title="移除名字"
+                                    class="px-1.5 py-0.5 rounded bg-zinc-950 border border-zinc-800 hover:border-rose-500/60 text-zinc-400 hover:text-rose-400 font-mono text-[10px] shrink-0">X</button>
+                            </div>
+                        `;
+                    }).join('');
+                    const colorCls = titleColors[aIdx % titleColors.length];
+                    return `
+                        <div class="bg-zinc-900/60 border border-zinc-800 rounded-lg p-3.5 space-y-2.5 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-semibold ${colorCls} text-sm">${esc(al.name)}</span>
+                                    <button type="button" onclick="renameClashAlliance('${esc(al.id)}')" title="編輯聯盟名字"
+                                        class="px-1.5 py-0.5 rounded border border-zinc-700 hover:border-amber-400 text-[10px] text-zinc-300 hover:text-amber-300 transition">編輯</button>
+                                    ${alliances.length > 1 ? `
+                                        <button type="button" onclick="removeClashAlliance('${esc(al.id)}')" title="移除聯盟"
+                                            class="px-1.5 py-0.5 rounded border border-rose-500/40 hover:bg-rose-950/60 text-[10px] text-rose-300 transition">移除</button>
+                                    ` : ''}
+                                </div>
+                                <span class="font-mono text-[11px] text-zinc-300">總實力: ${sumPower.toFixed(1)}M · 總戰力: ${sumCombat.toLocaleString()}</span>
+                            </div>
+                            <div class="space-y-1.5">${rowsHtml}</div>
+                        </div>
                     `;
-                    box.appendChild(row);
-                }
-
-                const totalEl = document.getElementById(totalId);
-                if (totalEl) {
-                    totalEl.textContent = `總實力: ${sumPower.toFixed(1)}M · 總戰力: ${sumCombat.toLocaleString()}`;
-                }
-            };
-
-            render10Slots('clash-list-777', 'clash-total-777', '777', clashCfg.members777);
-            render10Slots('clash-list-888', 'clash-total-888', '888', clashCfg.members888);
+                }).join('');
+            }
 
             const histList = document.getElementById('clash-records-history-list');
             const histCnt = document.getElementById('clash-records-count');
@@ -14400,25 +14454,25 @@ you can refill the form if you made mistake or need to update`
                     histList.innerHTML = `<div class="col-span-full text-zinc-500 text-center py-4">尚無已儲存的大作戰日期記錄</div>`;
                 } else {
                     histList.innerHTML = recEntries.map(([dt, r]) => {
-                        const n777 = (r.members777 || []).filter(Boolean);
-                        const n888 = (r.members888 || []).filter(Boolean);
-                        const p777 = n777.reduce((acc, nm) => acc + (parseFloat(state.alliance.roster.find(x => x.name === nm)?.power) || 0), 0);
-                        const p888 = n888.reduce((acc, nm) => acc + (parseFloat(state.alliance.roster.find(x => x.name === nm)?.power) || 0), 0);
+                        const rAlliances = ensureClashAlliances(r);
+                        const summary = rAlliances.map(al => {
+                            const filled = (al.members || []).filter(Boolean);
+                            const pSum = filled.reduce((acc, nm) => acc + (parseFloat(state.alliance.roster.find(x => x.name === nm)?.power) || 0), 0);
+                            return `${esc(al.name)} (${filled.length}人 · ${pSum.toFixed(1)}M)`;
+                        }).join(' · ');
                         return `
                             <div class="bg-zinc-900/75 border border-zinc-800 rounded-lg p-3 space-y-1.5">
                                 <div class="flex items-center justify-between">
                                     <span class="font-mono text-sm font-semibold text-amber-300">${esc(dt)}</span>
                                     <button type="button" onclick="selectClashDateRecord('${dt}')" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px]">載入此期</button>
                                 </div>
-                                <div class="font-mono text-[11px] text-zinc-300">
-                                    777 (${n777.length}人 · ${p777.toFixed(1)}M) · 888 (${n888.length}人 · ${p888.toFixed(1)}M)
-                                </div>
+                                <div class="font-mono text-[11px] text-zinc-300">${summary}</div>
                             </div>
                         `;
                     }).join('');
                 }
             }
-
+            
             const schedBox = document.getElementById('clash-weekly-schedule');
             if (!schedBox) return;
             schedBox.innerHTML = '';
@@ -16015,7 +16069,7 @@ you can refill the form if you made mistake or need to update`
             },
             {
                 id: 'ss_clash',
-                title: '大作戰名單 (777 & 888) 與換盟計劃表',
+                title: '大作戰名單與分配 與換盟計劃表',
                 path: '大作戰',
                 keywords: ['大作戰', '777', '888', '換盟', '平衡分配'],
                 go: () => { switchMainTab('tab-clash'); }
