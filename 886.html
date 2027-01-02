@@ -13982,6 +13982,9 @@ you can refill the form if you made mistake or need to update`
             obj.alliances.forEach(al => {
                 if (!Array.isArray(al.members)) al.members = Array(10).fill('');
                 while (al.members.length < 10) al.members.push('');
+                // 新增：儲存「願衝 / 低保」選項
+                if (!Array.isArray(al.memberPrefs)) al.memberPrefs = Array(al.members.length).fill('');
+                while (al.memberPrefs.length < al.members.length) al.memberPrefs.push('');
             });
             return obj.alliances;
         }
@@ -14003,7 +14006,13 @@ you can refill the form if you made mistake or need to update`
                 state.legion.clash.willingSlots = [...(rec.willingSlots || [])];
                 state.legion.clash.alliances = JSON.parse(JSON.stringify(ensureClashAlliances(rec)));
             } else {
-                ensureClashAlliances(state.legion.clash);
+                // 該日期尚未有紀錄時，保留聯盟框架，但清空名單與「願衝 / 低保」標記，避免帶入前一期
+                const alliances = ensureClashAlliances(state.legion.clash);
+                state.legion.clash.willingSlots = [];
+                alliances.forEach(al => {
+                    al.members = Array(10).fill('');
+                    al.memberPrefs = Array(10).fill('');
+                });
             }
             const dtInp = document.getElementById('clash-new-date-input');
             if (dtInp) dtInp.value = dateStr;
@@ -14020,11 +14029,19 @@ you can refill the form if you made mistake or need to update`
             state.legion.clash.activeDate = dt;
             const curAlliances = ensureClashAlliances(state.legion.clash);
             if (!state.legion.clash.dateRecords[dt]) {
+                const freshAlliances = curAlliances.map(al => ({
+                    id: al.id,
+                    name: al.name,
+                    members: Array(10).fill(''),
+                    memberPrefs: Array(10).fill('')
+                }));
                 state.legion.clash.dateRecords[dt] = {
-                    willingSlots: [...(state.legion.clash.willingSlots || [])],
-                    alliances: JSON.parse(JSON.stringify(curAlliances)),
+                    willingSlots: [],
+                    alliances: freshAlliances,
                     savedAt: ''
                 };
+                state.legion.clash.willingSlots = [];
+                state.legion.clash.alliances = JSON.parse(JSON.stringify(freshAlliances));
             }
             recordChangeLog('大作戰', `新增大作戰日期 (${dt})`);
             persistState();
@@ -14203,6 +14220,7 @@ you can refill the form if you made mistake or need to update`
                 const arr = buckets[idx].members;
                 while (arr.length < 10) arr.push('');
                 al.members = arr;
+                al.memberPrefs = Array(arr.length).fill('');
             });
 
             const summaryStr = alliances.map((al, i) => `${al.name}: ${buckets[i].power.toFixed(1)}M`).join(' / ');
@@ -14230,7 +14248,10 @@ you can refill the form if you made mistake or need to update`
             const alliances = ensureClashAlliances(state.legion.clash);
             const names = alliances.map(a => a.name).join('、');
             openConfirm('清空大作戰分配', `確定要清空目前 ${names} 的所有分配名單嗎？`, () => {
-                alliances.forEach(al => { al.members = Array(10).fill(''); });
+                alliances.forEach(al => {
+                    al.members = Array(10).fill('');
+                    al.memberPrefs = Array(10).fill('');
+                });
                 const dt = state.legion.clash.activeDate;
                 if (dt && state.legion.clash.dateRecords && state.legion.clash.dateRecords[dt]) {
                     state.legion.clash.dateRecords[dt].alliances = JSON.parse(JSON.stringify(alliances));
@@ -14255,6 +14276,17 @@ you can refill the form if you made mistake or need to update`
             renderClashModule();
         };
 
+        window.updateClashMemberPref = function(allianceId, idx, val) {
+            const al = ensureClashAlliances(state.legion.clash).find(a => a.id === allianceId);
+            if (!al) return;
+            if (!Array.isArray(al.memberPrefs)) al.memberPrefs = Array(al.members.length).fill('');
+            al.memberPrefs[idx] = val;
+            const memberName = al.members[idx] || `第 ${idx + 1} 格`;
+            recordChangeLog('大作戰', `修改 ${al.name}「${memberName}」標記為「${val || '未選'}」`);
+            persistState();
+            renderClashModule();
+        };
+        
         window.moveClashMember = function(allianceId, idx, delta) {
             const al = ensureClashAlliances(state.legion.clash).find(a => a.id === allianceId);
             if (!al) return;
@@ -14263,15 +14295,20 @@ you can refill the form if you made mistake or need to update`
             const temp = al.members[idx];
             al.members[idx] = al.members[targetIdx];
             al.members[targetIdx] = temp;
+            // 同步交換「願衝 / 低保」選項
+            const tempPref = al.memberPrefs[idx];
+            al.memberPrefs[idx] = al.memberPrefs[targetIdx];
+            al.memberPrefs[targetIdx] = tempPref;
             recordChangeLog('大作戰', `調整 ${al.name} 名單第 ${idx + 1} 格${delta < 0 ? '上移' : '下移'}`);
             persistState();
             renderClashModule();
         };
-
+        
         window.clearClashMemberSlot = function(allianceId, idx) {
             const al = ensureClashAlliances(state.legion.clash).find(a => a.id === allianceId);
             if (!al) return;
             al.members[idx] = '';
+            if (Array.isArray(al.memberPrefs)) al.memberPrefs[idx] = '';
             recordChangeLog('大作戰', `移除 ${al.name} 第 ${idx + 1} 格名單`);
             persistState();
             renderClashModule();
@@ -14408,6 +14445,14 @@ you can refill the form if you made mistake or need to update`
                         const statTag = found
                             ? `${found.power !== null ? found.power + 'M' : '-'} / ${found.combat !== null ? found.combat : '-'}`
                             : '';
+                    
+                        const prefVal = (al.memberPrefs && al.memberPrefs[i]) || '';
+                        const prefCls = prefVal === '願衝'
+                            ? 'bg-rose-950/80 border-rose-500/70 text-rose-300 font-semibold'
+                            : prefVal === '低保'
+                                ? 'bg-emerald-950/80 border-emerald-500/70 text-emerald-300 font-semibold'
+                                : 'bg-zinc-950 border-zinc-800 text-zinc-400';
+                    
                         return `
                             <div class="flex items-center gap-1">
                                 <span class="w-5 font-mono text-zinc-400 font-semibold text-right shrink-0">${i + 1}.</span>
@@ -14415,6 +14460,12 @@ you can refill the form if you made mistake or need to update`
                                     onchange="updateClashMember('${esc(al.id)}', ${i}, this.value)"
                                     class="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 focus:border-blue-500 rounded px-2 py-1 text-zinc-200 focus:outline-none">
                                 <span class="w-20 text-right font-mono text-[10px] text-zinc-400 shrink-0">${statTag}</span>
+                                <select onchange="updateClashMemberPref('${esc(al.id)}', ${i}, this.value)"
+                                    class="rounded px-1 py-0.5 border text-[10px] focus:outline-none shrink-0 cursor-pointer ${prefCls}">
+                                    <option value="" class="bg-zinc-900 text-zinc-400" ${prefVal === '' ? 'selected' : ''}>-</option>
+                                    <option value="願衝" class="bg-zinc-900 text-rose-300" ${prefVal === '願衝' ? 'selected' : ''}>願衝</option>
+                                    <option value="低保" class="bg-zinc-900 text-emerald-300" ${prefVal === '低保' ? 'selected' : ''}>低保</option>
+                                </select>
                                 <button type="button" onclick="moveClashMember('${esc(al.id)}', ${i}, -1)" ${i === 0 ? 'disabled' : ''} title="上移"
                                     class="px-1 py-0.5 rounded bg-zinc-950 border border-zinc-800 hover:border-zinc-600 text-zinc-300 disabled:opacity-25 text-[10px] shrink-0">↑</button>
                                 <button type="button" onclick="moveClashMember('${esc(al.id)}', ${i}, 1)" ${i === al.members.length - 1 ? 'disabled' : ''} title="下移"
