@@ -13985,6 +13985,9 @@ you can refill the form if you made mistake or need to update`
                 // 新增：儲存「願衝 / 低保」選項
                 if (!Array.isArray(al.memberPrefs)) al.memberPrefs = Array(al.members.length).fill('');
                 while (al.memberPrefs.length < al.members.length) al.memberPrefs.push('');
+                // 新增：儲存非聯盟成員的手動實力 / 戰力
+                if (!Array.isArray(al.memberStats)) al.memberStats = Array.from({ length: al.members.length }, () => ({ power: '', combat: '' }));
+                while (al.memberStats.length < al.members.length) al.memberStats.push({ power: '', combat: '' });
             });
             return obj.alliances;
         }
@@ -14006,12 +14009,12 @@ you can refill the form if you made mistake or need to update`
                 state.legion.clash.willingSlots = [...(rec.willingSlots || [])];
                 state.legion.clash.alliances = JSON.parse(JSON.stringify(ensureClashAlliances(rec)));
             } else {
-                // 該日期尚未有紀錄時，保留聯盟框架，但清空名單與「願衝 / 低保」標記，避免帶入前一期
                 const alliances = ensureClashAlliances(state.legion.clash);
                 state.legion.clash.willingSlots = [];
                 alliances.forEach(al => {
                     al.members = Array(10).fill('');
                     al.memberPrefs = Array(10).fill('');
+                    al.memberStats = Array.from({ length: 10 }, () => ({ power: '', combat: '' }));
                 });
             }
             const dtInp = document.getElementById('clash-new-date-input');
@@ -14251,6 +14254,7 @@ you can refill the form if you made mistake or need to update`
                 alliances.forEach(al => {
                     al.members = Array(10).fill('');
                     al.memberPrefs = Array(10).fill('');
+                    al.memberStats = Array.from({ length: 10 }, () => ({ power: '', combat: '' }));
                 });
                 const dt = state.legion.clash.activeDate;
                 if (dt && state.legion.clash.dateRecords && state.legion.clash.dateRecords[dt]) {
@@ -14287,6 +14291,18 @@ you can refill the form if you made mistake or need to update`
             renderClashModule();
         };
         
+        window.updateClashMemberStat = function(allianceId, idx, field, val) {
+            const al = ensureClashAlliances(state.legion.clash).find(a => a.id === allianceId);
+            if (!al) return;
+            if (!al.memberStats[idx]) al.memberStats[idx] = { power: '', combat: '' };
+            al.memberStats[idx][field] = val.trim();
+            const memberName = al.members[idx] || `第 ${idx + 1} 格`;
+            const label = field === 'power' ? '實力(M)' : '戰力';
+            recordChangeLog('大作戰', `修改 ${al.name}「${memberName}」手動${label}為「${val.trim() || '空'}」`);
+            persistState();
+            renderClashModule();
+        };
+        
         window.moveClashMember = function(allianceId, idx, delta) {
             const al = ensureClashAlliances(state.legion.clash).find(a => a.id === allianceId);
             if (!al) return;
@@ -14299,6 +14315,10 @@ you can refill the form if you made mistake or need to update`
             const tempPref = al.memberPrefs[idx];
             al.memberPrefs[idx] = al.memberPrefs[targetIdx];
             al.memberPrefs[targetIdx] = tempPref;
+            // 同步交換手動實力 / 戰力
+            const tempStat = al.memberStats[idx];
+            al.memberStats[idx] = al.memberStats[targetIdx];
+            al.memberStats[targetIdx] = tempStat;
             recordChangeLog('大作戰', `調整 ${al.name} 名單第 ${idx + 1} 格${delta < 0 ? '上移' : '下移'}`);
             persistState();
             renderClashModule();
@@ -14309,6 +14329,7 @@ you can refill the form if you made mistake or need to update`
             if (!al) return;
             al.members[idx] = '';
             if (Array.isArray(al.memberPrefs)) al.memberPrefs[idx] = '';
+            if (Array.isArray(al.memberStats)) al.memberStats[idx] = { power: '', combat: '' };
             recordChangeLog('大作戰', `移除 ${al.name} 第 ${idx + 1} 格名單`);
             persistState();
             renderClashModule();
